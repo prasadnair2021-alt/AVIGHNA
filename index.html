@@ -2483,7 +2483,7 @@
       ];
 
       const jobCardRows = [
-        ["Date", "Job Card / Vch #", "Channel", "Party Name", "Thickness", "Plates", "Billed CM", "Stock Deducted CM", "Solvent Ltr", "Rate/CM", "Taxable (INR)", "CGST (INR)", "SGST (INR)", "IGST (INR)", "Gross Total (INR)", "Direct Cost (INR)", "Net Profit (INR)"]
+        ["Date", "Job Card / Vch #", "Channel", "Party Name", "Thickness", "Plates", "Billed CM", "Stock Deducted CM", "Solvent Ltr", "Rate/CM", "Taxable (INR)", "CGST (INR)", "SGST (INR)", "IGST (INR)", "Gross Total (INR)", "Direct Cost (INR)", "Net Profit (INR)", "Operator", "Remarks"]
       ];
       m.enrichedDispatches.forEach((d) => {
         jobCardRows.push([
@@ -2503,12 +2503,14 @@
           Number(d.igst.toFixed(2)),
           Number(d.grossTotal.toFixed(2)),
           Number(d.directCost.toFixed(2)),
-          Number(d.netProfit.toFixed(2))
+          Number(d.netProfit.toFixed(2)),
+          d.operator || "",
+          d.remarks || ""
         ]);
       });
 
       const perPlateRows = [
-        ["Date", "Job Card #", "Channel", "Party Name", "Job / Artwork Name", "Thickness", "Width (cm)", "Height (cm)", "Qty", "Area/Plate (sq.cm)", "Rev/Plate (INR)", "Cost/Plate (INR)", "Profit/Plate (INR)", "Total Line Profit (INR)"]
+        ["Date", "Job Card #", "Channel", "Party Name", "Job / Artwork Name", "Thickness", "Width (cm)", "Height (cm)", "Qty", "Area/Plate (sq.cm)", "Rev/Plate (INR)", "Cost/Plate (INR)", "Profit/Plate (INR)", "Total Line Profit (INR)", "Offcut Waste (%)", "Margin (%)"]
       ];
       m.enrichedDispatches.forEach((d) => {
         (d.enrichedLines || []).forEach((l) => {
@@ -2526,13 +2528,15 @@
             Number(l.revPerPlate.toFixed(2)),
             Number(l.costPerPlate.toFixed(2)),
             Number(l.profitPerPlate.toFixed(2)),
-            Number(l.lineProfit.toFixed(2))
+            Number(l.lineProfit.toFixed(2)),
+            Number(d.wastePct || 0),
+            l.revPerPlate > 0 ? Number(((l.profitPerPlate / l.revPerPlate) * 100).toFixed(1)) : 0
           ]);
         });
       });
 
       const inwardRows = [
-        ["Date", "Invoice #", "Supplier", "Category", "Grade", "Specification", "Opening Qty", "Unit Cost (INR)", "Total Net (INR)"]
+        ["Date", "Invoice #", "Supplier", "Category", "Grade", "Specification", "Sheets / Drums", "Opening Qty", "Unit Cost (INR)", "Freight / Add-on (INR)", "Total Net (INR)"]
       ];
       state.inwards.forEach((item) => {
         inwardRows.push([
@@ -2542,8 +2546,10 @@
           item.category,
           item.grade,
           item.spec,
+          item.category === "SOLVENT" ? Number((item.litres / 200).toFixed(2)) : Number(item.sheets || 0),
           item.category === "SOLVENT" ? Number(item.litres) : Number(item.areaSqcm.toFixed(2)),
           item.category === "SOLVENT" ? Number(item.unitCostPerLtr.toFixed(2)) : Number(item.unitCost.toFixed(4)),
+          Number(item.freight || 0),
           Number(item.netAmount.toFixed(2))
         ]);
       });
