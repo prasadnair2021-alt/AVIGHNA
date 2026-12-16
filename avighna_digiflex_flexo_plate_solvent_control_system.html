@@ -1,0 +1,3011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avighna Digiflex — Flexo Plate &amp; Solvent Control System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      body.printing-job-card #app-shell,
+      body.printing-job-card #job-card-modal,
+      body.printing-job-card #sync-modal,
+      body.printing-job-card #toast {
+        display: none !important;
+      }
+      body.printing-job-card #job-card-print-sheet {
+        display: block !important;
+        width: 100% !important;
+      }
+      body.printing-per-plate #app-header,
+      body.printing-per-plate #kpi-grid,
+      body.printing-per-plate #main-tabs,
+      body.printing-per-plate #panel-dispatch,
+      body.printing-per-plate #panel-inward,
+      body.printing-per-plate #panel-monthly-check,
+      body.printing-per-plate #profit-toolbar,
+      body.printing-per-plate #view-voucher-summary,
+      body.printing-per-plate #audit-trail-card,
+      body.printing-per-plate #job-card-modal,
+      body.printing-per-plate #sync-modal,
+      body.printing-per-plate #toast {
+        display: none !important;
+      }
+      body.printing-per-plate #per-plate-print-banner {
+        display: block !important;
+      }
+      body.printing-per-plate #per-plate-scroll-wrap {
+        overflow: visible !important;
+      }
+      body.printing-per-plate #view-per-plate {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      body.printing-per-plate table {
+        font-size: 10px !important;
+      }
+      body.printing-per-plate th,
+      body.printing-per-plate td {
+        padding: 5px 6px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
+
+  <div id="app-shell">
+    <!-- Top Header & Live Sync Status Bar -->
+    <header id="app-header" class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-extrabold text-lg shrink-0">
+            AD
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight">AVIGHNA DIGIFLEX</h1>
+              <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                Prahaar Packaging LLP
+              </span>
+              <span id="active-cycle-badge" class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                Cycle: December 2026
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">4-Thickness Flexo Plate &amp; Recycled Solvent Control • 1-Time Monthly Physical Check</p>
+          </div>
+        </div>
+
+        <!-- Data Safety, Backup & Sync Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="toggleSyncModal()" id="gsheet-status-btn" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-700/80 text-xs text-emerald-100 transition cursor-pointer" title="Configure or view Google Sheets Live Sync">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 6h-6V5h6v4zm-8-4v4H5V5h6zm-6 6h6v4H5v-4zm8 4v-4h6v4h-6z"/>
+            </svg>
+            <span id="gsheet-badge-text" class="font-bold">Connect Google Sheet</span>
+          </button>
+          <a id="open-gsheet-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">
+            ↗ Open Sheet
+          </a>
+          <button type="button" onclick="toggleSyncModal()" id="sync-status" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition cursor-pointer" title="Click to view Live Sync & Multi-Device Details">
+            <span class="relative flex h-2.5 w-2.5">
+              <span id="sync-ping" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span id="sync-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400"></span>
+            </span>
+            <span id="sync-text" class="font-bold">Connecting Live Sync...</span>
+            <span id="sync-time" class="text-[10px] text-slate-400 hidden sm:inline"></span>
+          </button>
+          <button type="button" onclick="forceCloudRefresh()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-semibold transition" title="Sync now with Google Sheet & Cloud">
+            ↻ Sync Now
+          </button>
+          <button type="button" onclick="exportAllCSV()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">
+            ↓ CSV
+          </button>
+          <button type="button" onclick="backupJSON()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">
+            Backup JSON
+          </button>
+          <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold cursor-pointer transition">
+            Restore
+            <input type="file" id="restore-file-input" accept=".json" class="hidden" onchange="restoreJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- Top Live KPI Cards (All 4 Plate Thicknesses + Solvent + MTD Profit) -->
+      <section id="kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+        <!-- 1.14 Thickness -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-700">1.14 Thickness</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-700 border border-cyan-200">DSP114</span>
+          </div>
+          <div id="kpi-114-sqcm" class="text-xl font-extrabold text-slate-900 tabular-nums">2,27,655.1 sq. cm</div>
+          <div class="mt-1 flex items-center justify-between text-[11px] text-slate-600">
+            <span id="kpi-114-sheets" class="font-semibold">14.00 sheets</span>
+            <span id="kpi-114-val" class="font-bold text-slate-800 tabular-nums">₹90,677</span>
+          </div>
+          <div class="mt-2 pt-1.5 border-t border-slate-100 text-[10px] text-slate-500 flex justify-between">
+            <span>Landed: ₹0.40/sq.cm</span>
+            <span>1524×1067 mm</span>
+          </div>
+        </div>
+
+        <!-- 1.70 Thickness -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">1.70 Thickness</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">DSP170</span>
+          </div>
+          <div id="kpi-170-sqcm" class="text-xl font-extrabold text-slate-900 tabular-nums">1,95,133.0 sq. cm</div>
+          <div class="mt-1 flex items-center justify-between text-[11px] text-slate-600">
+            <span id="kpi-170-sheets" class="font-semibold">12.00 sheets</span>
+            <span id="kpi-170-val" class="font-bold text-slate-800 tabular-nums">₹77,723</span>
+          </div>
+          <div class="mt-2 pt-1.5 border-t border-slate-100 text-[10px] text-slate-500 flex justify-between">
+            <span>Landed: ₹0.40/sq.cm</span>
+            <span>1524×1067 mm</span>
+          </div>
+        </div>
+
+        <!-- 2.84 Thickness -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">2.84 Thickness</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">DR284M-II</span>
+          </div>
+          <div id="kpi-284-sqcm" class="text-xl font-extrabold text-slate-900 tabular-nums">2,32,257.6 sq. cm</div>
+          <div class="mt-1 flex items-center justify-between text-[11px] text-slate-600">
+            <span id="kpi-284-sheets" class="font-semibold">9.00 sheets</span>
+            <span id="kpi-284-val" class="font-bold text-slate-800 tabular-nums">₹1,02,015</span>
+          </div>
+          <div class="mt-2 pt-1.5 border-t border-slate-100 text-[10px] text-slate-500 flex justify-between">
+            <span>Cost: ₹0.44/sq.cm</span>
+            <span>2032×1270 mm</span>
+          </div>
+        </div>
+
+        <!-- 4.70 Thickness -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-violet-700">4.70 Thickness</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200">DR470LD</span>
+          </div>
+          <div id="kpi-470-sqcm" class="text-xl font-extrabold text-slate-900 tabular-nums">1,10,990.6 sq. cm</div>
+          <div class="mt-1 flex items-center justify-between text-[11px] text-slate-600">
+            <span id="kpi-470-sheets" class="font-semibold">10.28 sheets</span>
+            <span id="kpi-470-val" class="font-bold text-slate-800 tabular-nums">₹62,484</span>
+          </div>
+          <div class="mt-2 pt-1.5 border-t border-slate-100 text-[10px] text-slate-500 flex justify-between">
+            <span>Cost: ₹0.56/sq.cm</span>
+            <span>900×1200 mm</span>
+          </div>
+        </div>
+
+        <!-- Photopolysol Green A -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Photopolysol Green A</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">80% Recycled</span>
+          </div>
+          <div id="kpi-sol-ltr" class="text-xl font-extrabold text-slate-900 tabular-nums">396.30 Ltr</div>
+          <div class="mt-1 flex items-center justify-between text-[11px] text-slate-600">
+            <span id="kpi-sol-drums" class="font-semibold">1.98 drums</span>
+            <span id="kpi-sol-val" class="font-bold text-slate-800 tabular-nums">₹1,18,889</span>
+          </div>
+          <div class="mt-2 pt-1.5 border-t border-slate-100 text-[10px] text-slate-500 flex justify-between">
+            <span>Loss: 0.221 ml/sq.cm</span>
+            <span>₹0.07/sq.cm</span>
+          </div>
+        </div>
+
+        <!-- Channel Profit Summary -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 border border-slate-800 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">MTD Profit</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Ex-GST</span>
+          </div>
+          <div id="kpi-net-profit" class="text-xl font-extrabold text-emerald-400 tabular-nums">₹9,348</div>
+          <div class="mt-1.5 space-y-0.5 text-[10px] text-slate-300">
+            <div class="flex justify-between">
+              <span>GST Billed:</span>
+              <span id="kpi-gst-sales" class="font-semibold text-white tabular-nums">₹20,936</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Cash / Memo:</span>
+              <span id="kpi-cash-sales" class="font-semibold text-amber-300 tabular-nums">₹0</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Internal Cost:</span>
+              <span id="kpi-int-cost" class="font-semibold text-sky-300 tabular-nums">₹0</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Navigation Tabs -->
+      <nav id="main-tabs" class="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs">
+        <button type="button" onclick="switchTab('dispatch')" id="tab-btn-dispatch" class="tab-btn flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-900 text-white shadow-xs">
+          1. Job Card &amp; Dispatch
+        </button>
+        <button type="button" onclick="switchTab('profit')" id="tab-btn-profit" class="tab-btn flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+          2. Per-Plate &amp; Channel Profit
+        </button>
+        <button type="button" onclick="switchTab('inward')" id="tab-btn-inward" class="tab-btn flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+          3. Inward Stock &amp; Purchases
+        </button>
+        <button type="button" onclick="switchTab('monthly-check')" id="tab-btn-monthly-check" class="tab-btn flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+          4. 1-Time Monthly Stock Reset
+        </button>
+      </nav>
+
+      <!-- ===================================================================== -->
+      <!-- TAB 1: RECORD PLATE DISPATCH (JOB CARD FOR INVOICING & STOCK)         -->
+      <!-- ===================================================================== -->
+      <section id="panel-dispatch" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider mb-1">
+                Billing-Ready Job Card
+              </span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Create Flexo Plate Job Card (Invoicing &amp; Stock Deduction)</h2>
+              <p class="text-xs text-slate-500">Generates a printable Job Card for Tally invoicing, copies narration, and deducts plate &amp; solvent stock.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setPartyPreset('RISHI TECHTEX LTD - VAPI', 'GST')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Rishi Techtex</button>
+              <button type="button" onclick="setPartyPreset('PRAHAAR PACKAGING LLP (INTERNAL)', 'INTERNAL')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[11px] font-semibold text-sky-700 border border-sky-200">Prahaar Press</button>
+              <button type="button" onclick="setPartyPreset('NIRMAL POLLYPAST', 'GST')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Nirmal Pollypast</button>
+            </div>
+          </div>
+
+          <form id="dispatch-form" class="mt-5 space-y-5">
+            <!-- Channel Selector -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Billing / Dispatch Channel *</label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <button type="button" id="ch-btn-GST" onclick="setChannel('GST')" class="ch-btn py-3 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-left transition">
+                  <div class="text-xs font-extrabold">GST Billed (Tally)</div>
+                  <div class="text-[11px] text-emerald-700">Adds CGST/SGST or IGST</div>
+                </button>
+                <button type="button" id="ch-btn-CASH" onclick="setChannel('CASH')" class="ch-btn py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition">
+                  <div class="text-xs font-extrabold">Cash / Memo Sale</div>
+                  <div class="text-[11px] text-slate-500">0% GST • Separate cash profit</div>
+                </button>
+                <button type="button" id="ch-btn-INTERNAL" onclick="setChannel('INTERNAL')" class="ch-btn py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition">
+                  <div class="text-xs font-extrabold">Internal (Prahaar Press)</div>
+                  <div class="text-[11px] text-slate-500">₹0 sale • Tracks press cost</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Voucher / Job Card Header Metadata -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Date *</label>
+                <input type="date" id="disp-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Job Card / Tally Vch # *</label>
+                <input type="text" id="disp-voucher" placeholder="e.g. 1116" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Party / Customer Name *</label>
+                <input type="text" id="disp-party" placeholder="e.g. RISHI TECHTEX LTD - VAPI" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+            </div>
+
+            <!-- Plate Thickness, Rate, Wastage, Tax Type -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Plate Thickness *</label>
+                <select id="disp-grade" onchange="recalcDispatchPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                  <option value="1.14">1.14 Thickness (DSP114)</option>
+                  <option value="1.70">1.70 Thickness (DSP170)</option>
+                  <option value="2.84">2.84 Thickness (DR284M-II)</option>
+                  <option value="4.70" selected>4.70 Thickness (DR470LD)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Selling Rate (₹/sq. cm) *</label>
+                <input type="number" step="0.01" min="0" id="disp-rate" value="1.25" oninput="recalcDispatchPreview()" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Sheet Offcut Wastage (%)</label>
+                <input type="number" step="1" min="0" max="60" id="disp-waste" value="10" oninput="recalcDispatchPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+              <div id="gst-type-wrapper">
+                <label class="block text-xs font-bold text-slate-700 mb-1">GST Mode</label>
+                <select id="disp-gst-type" onchange="recalcDispatchPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                  <option value="CGST_SGST">CGST 9% + SGST 9% (Gujarat)</option>
+                  <option value="IGST">IGST 18% (Out of State)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Multi-Line W x H x Qty Table -->
+            <div class="border border-slate-200 rounded-2xl overflow-hidden">
+              <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Plate Cut Lines (Job Name &amp; W × H × Qty in cm)</span>
+                <button type="button" onclick="addCutRow()" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                  + Add Plate Line
+                </button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                      <th class="py-2 px-3">Job / Artwork Name</th>
+                      <th class="py-2 px-2 w-24">Width (cm)</th>
+                      <th class="py-2 px-2 w-24">Height (cm)</th>
+                      <th class="py-2 px-2 w-20">Qty</th>
+                      <th class="py-2 px-3 text-right">Area (sq. cm)</th>
+                      <th class="py-2 px-3 text-right">Profit / Plate</th>
+                      <th class="py-2 px-2 w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="cut-rows-tbody" class="divide-y divide-slate-100 text-xs">
+                    <!-- Populated via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Operator & Billing Instructions -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Operator / Entered By *</label>
+                <input type="text" id="disp-operator" value="Plate Room Operator" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Billing / Delivery Notes (Appears on Job Card)</label>
+                <input type="text" id="disp-remarks" placeholder="e.g. Urgent press mounting / Send with delivery challan" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+            </div>
+
+            <!-- Job Card Action Buttons -->
+            <div class="pt-1 flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="submitJobCard(true)" class="flex-1 min-w-[220px] py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm transition">
+                Save &amp; Open Job Card
+              </button>
+              <button type="button" onclick="submitJobCard(false)" class="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+                Save &amp; Update Stock Only
+              </button>
+              <button type="button" onclick="openDraftJobCardModal()" class="py-3 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition">
+                Preview Job Card
+              </button>
+              <button type="button" onclick="copyTallyNarration()" class="py-3 px-3.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition">
+                Copy Tally Narration
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Live Job Card Profit & Stock Deduction Preview -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-slate-900 text-white rounded-2xl p-5 border border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Live Job Card Preview</span>
+              <span id="prev-channel-badge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">GST BILLED</span>
+            </div>
+
+            <div class="mt-4 space-y-2.5 text-xs">
+              <div class="flex justify-between text-slate-300">
+                <span>Total Plates Count:</span>
+                <span id="prev-plate-count" class="font-bold text-white tabular-nums">1 plate</span>
+              </div>
+              <div class="flex justify-between text-slate-300">
+                <span>Billed Net Area (CM):</span>
+                <span id="prev-net-area" class="font-bold text-white tabular-nums">2,000.00 sq. cm</span>
+              </div>
+              <div class="flex justify-between text-slate-300">
+                <span>Stock Deducted (incl. Offcut):</span>
+                <span id="prev-gross-area" class="font-bold text-amber-300 tabular-nums">2,222.22 sq. cm</span>
+              </div>
+              <div class="flex justify-between text-slate-300">
+                <span>Net Recycled Solvent (20%):</span>
+                <span id="prev-solvent-ltr" class="font-bold text-sky-300 tabular-nums">0.44 Ltr</span>
+              </div>
+
+              <div class="pt-2.5 border-t border-slate-800 space-y-1.5">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Taxable / Net Sale:</span>
+                  <span id="prev-taxable" class="font-bold text-white tabular-nums">₹2,500.00</span>
+                </div>
+                <div id="prev-tax-row" class="flex justify-between">
+                  <span class="text-slate-400">Output GST (18%):</span>
+                  <span id="prev-gst-amt" class="font-semibold text-slate-300 tabular-nums">₹450.00</span>
+                </div>
+                <div class="flex justify-between text-sm font-extrabold pt-1 border-t border-slate-800">
+                  <span>Invoice Gross Total:</span>
+                  <span id="prev-gross-total" class="text-white tabular-nums">₹2,950.00</span>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-800 space-y-1.5">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Direct Material Cost:</span>
+                  <span id="prev-direct-cost" class="font-bold text-rose-300 tabular-nums">₹1,383.62</span>
+                </div>
+                <div class="flex justify-between items-center bg-emerald-950/70 border border-emerald-800/60 rounded-xl p-3 mt-2">
+                  <div>
+                    <div class="text-[11px] font-bold uppercase text-emerald-400">Job Net Profit</div>
+                    <div id="prev-margin-pct" class="text-[11px] text-emerald-300">44.7% margin</div>
+                  </div>
+                  <div id="prev-net-profit" class="text-xl font-extrabold text-emerald-400 tabular-nums">₹1,116.38</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-950 space-y-1.5">
+            <div class="font-extrabold flex items-center gap-1.5">
+              <span>Job Card &rarr; Tally Workflow</span>
+            </div>
+            <p class="text-amber-900 leading-relaxed">
+              Click <strong>Save &amp; Open Job Card</strong> to view/print the Job Card without internal cost figures for your billing desk, or click <strong>Copy Tally Narration</strong> to paste <code>W*H*Qty</code> lines straight into Tally.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- TAB 2: PER-PLATE & CHANNEL PROFIT LEDGER                              -->
+      <!-- ===================================================================== -->
+      <section id="panel-profit" class="hidden space-y-5">
+        <!-- Filters & View Toggle -->
+        <div id="profit-toolbar" class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="setProfitView('PER_PLATE')" id="pview-PER_PLATE" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white">
+              Individual Plate Profit Breakdown (Every W × H Cut)
+            </button>
+            <button type="button" onclick="setProfitView('VOUCHER')" id="pview-VOUCHER" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">
+              Voucher / Slip Level Register
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-channel" onchange="renderProfitLedger()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold bg-white">
+              <option value="ALL">All Channels (GST + Cash + Internal)</option>
+              <option value="GST">GST Billed Only</option>
+              <option value="CASH">Cash / Memo Only</option>
+              <option value="INTERNAL">Internal (Prahaar Press) Only</option>
+            </select>
+            <select id="filter-grade" onchange="renderProfitLedger()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold bg-white">
+              <option value="ALL">All 4 Thicknesses</option>
+              <option value="1.14">1.14 Thickness (DSP114)</option>
+              <option value="1.70">1.70 Thickness (DSP170)</option>
+              <option value="2.84">2.84 Thickness (DR284M-II)</option>
+              <option value="4.70">4.70 Thickness (DR470LD)</option>
+            </select>
+            <input type="text" id="filter-search" oninput="renderProfitLedger()" placeholder="Search party, job or voucher..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs w-48 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          </div>
+        </div>
+
+        <!-- Per-Plate Granular Profit Table -->
+        <div id="view-per-plate" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div id="per-plate-print-banner" class="hidden p-4 border-b border-slate-300 bg-white">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-extrabold uppercase tracking-wide text-slate-900">AVIGHNA DIGIFLEX | PRAHAAR PACKAGING LLP</div>
+                <div class="text-xs font-bold text-slate-700">Individual Plate Profit Breakdown Report</div>
+              </div>
+              <div id="per-plate-print-meta" class="text-right text-[11px] text-slate-600 font-semibold"></div>
+            </div>
+          </div>
+
+          <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Individual Plate Profit Breakdown</h3>
+              <p class="text-xs text-slate-500">Exact revenue, direct material cost (plate + offcut + recycled solvent), and net profit for every single plate cut.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="per-plate-count-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-800">0 plates</span>
+              <button type="button" onclick="printPerPlateBreakdown()" class="no-print px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition">
+                Print Breakdown
+              </button>
+            </div>
+          </div>
+          <div id="per-plate-scroll-wrap" class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <th class="py-2.5 px-3">Date / Job Card</th>
+                  <th class="py-2.5 px-3">Channel</th>
+                  <th class="py-2.5 px-3">Party &amp; Artwork Job</th>
+                  <th class="py-2.5 px-3">Thickness</th>
+                  <th class="py-2.5 px-3">Size (W × H cm)</th>
+                  <th class="py-2.5 px-2 text-center">Qty</th>
+                  <th class="py-2.5 px-3 text-right">Area / Plate</th>
+                  <th class="py-2.5 px-3 text-right">Rev / Plate</th>
+                  <th class="py-2.5 px-3 text-right">Cost / Plate</th>
+                  <th class="py-2.5 px-3 text-right text-emerald-700">Profit / Plate</th>
+                  <th class="py-2.5 px-3 text-right text-emerald-800">Total Line Profit</th>
+                </tr>
+              </thead>
+              <tbody id="per-plate-tbody" class="divide-y divide-slate-100">
+                <!-- Populated via JS -->
+              </tbody>
+              <tfoot id="per-plate-tfoot" class="bg-slate-100 border-t-2 border-slate-300 font-extrabold text-slate-900">
+                <!-- Populated via JS -->
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Voucher Level Summary Table -->
+        <div id="view-voucher-summary" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Job Card / Tally Sales Voucher Register</h3>
+              <p class="text-xs text-slate-500">Click Open Job Card to print/view any Job Card for invoicing, or delete an entry to restore stock.</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <th class="py-2.5 px-3">Date / Job Card</th>
+                  <th class="py-2.5 px-3">Channel</th>
+                  <th class="py-2.5 px-3">Party Name</th>
+                  <th class="py-2.5 px-3">Thickness</th>
+                  <th class="py-2.5 px-3 text-right">Billed CM</th>
+                  <th class="py-2.5 px-3 text-right">Taxable (₹)</th>
+                  <th class="py-2.5 px-3 text-right">Gross (₹)</th>
+                  <th class="py-2.5 px-3 text-right">Direct Cost</th>
+                  <th class="py-2.5 px-3 text-right text-emerald-700">Net Profit</th>
+                  <th class="py-2.5 px-3 text-right">Job Card / Del</th>
+                </tr>
+              </thead>
+              <tbody id="voucher-tbody" class="divide-y divide-slate-100">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tamper-Evident Audit Trail -->
+        <div id="audit-trail-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Live Activity &amp; Audit Trail</h4>
+          <ul id="audit-trail-list" class="space-y-1.5 text-xs text-slate-600 max-h-40 overflow-y-auto">
+            <!-- Populated via JS -->
+          </ul>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- TAB 3: INWARD STOCK & PURCHASES                                       -->
+      <!-- ===================================================================== -->
+      <section id="panel-inward" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
+          <h2 class="text-base font-extrabold text-slate-900 pb-3 border-b border-slate-100">Record New Raw Material Purchase</h2>
+          <form id="inward-form" class="mt-4 space-y-3.5 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Material Type *</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="inw-cat-PLATE" onclick="setInwardCategory('PLATE')" class="py-2 px-3 rounded-xl font-extrabold border-2 border-slate-900 bg-slate-900 text-white">
+                  Digital Flexo Plates
+                </button>
+                <button type="button" id="inw-cat-SOLVENT" onclick="setInwardCategory('SOLVENT')" class="py-2 px-3 rounded-xl font-extrabold border border-slate-300 bg-white text-slate-700">
+                  Washout Solvent
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Invoice Date *</label>
+                <input type="date" id="inw-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Supplier Invoice # *</label>
+                <input type="text" id="inw-invno" placeholder="e.g. 002310" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Supplier Name *</label>
+              <input type="text" id="inw-supplier" value="VINSAK INDIA PVT LTD" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+            </div>
+
+            <!-- Plate Specific Fields -->
+            <div id="inw-plate-fields" class="space-y-3">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Plate Thickness *</label>
+                <select id="inw-grade" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white">
+                  <option value="1.14">1.14 Thickness (DSP114)</option>
+                  <option value="1.70">1.70 Thickness (DSP170)</option>
+                  <option value="2.84">2.84 Thickness (DR284M-II)</option>
+                  <option value="4.70">4.70 Thickness (DR470LD)</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Sheet Width (mm) *</label>
+                  <input type="number" id="inw-w-mm" value="1524" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Sheet Length (mm) *</label>
+                  <input type="number" id="inw-l-mm" value="1067" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Qty (Sheets) *</label>
+                  <input type="number" id="inw-sheets" value="10" min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Rate / Sheet (₹) *</label>
+                  <input type="number" step="0.01" id="inw-sheet-rate" value="6400" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Freight / Add-on (₹)</label>
+                  <input type="number" step="0.01" id="inw-freight" value="0" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Solvent Specific Fields -->
+            <div id="inw-solvent-fields" class="hidden space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Quantity (Litres) *</label>
+                  <input type="number" id="inw-ltr" value="400" min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Rate / Litre Ex-GST (₹) *</label>
+                  <input type="number" step="0.01" id="inw-ltr-rate" value="300" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+                </div>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Distillation Recycling Efficiency (%)</label>
+                <input type="number" id="inw-recycle" value="80" min="0" max="95" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-xs transition">
+              + Add Purchase to Live Stock
+            </button>
+          </form>
+        </div>
+
+        <!-- Inward Register Table -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+            <h3 class="text-sm font-extrabold text-slate-900">Active Cycle Inward Stock Ledger (All 4 Thicknesses + Solvent)</h3>
+            <p class="text-xs text-slate-500">Includes Vinsak (1.14 &amp; 1.70), Nu Lith (2.84 &amp; 4.70), and Intime Graphics (Photopolysol Green A).</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <th class="py-2.5 px-3">Date / Inv #</th>
+                  <th class="py-2.5 px-3">Supplier</th>
+                  <th class="py-2.5 px-3">Item &amp; Spec</th>
+                  <th class="py-2.5 px-3 text-right">Opening Qty</th>
+                  <th class="py-2.5 px-3 text-right">Landed Cost</th>
+                  <th class="py-2.5 px-3 text-right">Net Value (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="inward-tbody" class="divide-y divide-slate-100">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- TAB 4: 1-TIME MONTHLY PHYSICAL STOCK CHECK & RESET                    -->
+      <!-- ===================================================================== -->
+      <section id="panel-monthly-check" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase">Governance Rule: Once Per Month</span>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-1">1-Time Monthly Physical Stock Check &amp; Cycle Reset</h2>
+              <p class="text-xs text-slate-500">All 29 days, everyone relies strictly on the app. On the last day of the month, enter physical stock once across all 4 thicknesses + solvent to lock wastage variance and reset opening balances.</p>
+            </div>
+            <button type="button" onclick="populateMonthlyCheckDefaults()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-800 shrink-0">
+              Load Current App Balances
+            </button>
+          </div>
+
+          <form id="monthly-reset-form" class="mt-5 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5">
+              <!-- 1.14 Physical Count -->
+              <div class="p-3.5 rounded-2xl border border-cyan-200 bg-cyan-50/30 space-y-2.5">
+                <div class="font-extrabold text-xs text-cyan-950">1.14 Thickness (DSP114)</div>
+                <div class="text-[11px] text-slate-600">Expected: <strong id="chk-exp-114" class="text-slate-900">0 sq. cm</strong></div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Full Unopened Sheets</label>
+                  <input type="number" step="1" min="0" id="chk-sheets-114" oninput="previewMonthlyVariance()" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Reusable Offcuts (sq. cm)</label>
+                  <input type="number" step="0.1" min="0" id="chk-offcut-114" value="0" oninput="previewMonthlyVariance()" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div id="chk-var-114" class="text-[11px] font-bold text-slate-700 pt-1 border-t border-cyan-200/60">Variance: 0 sq. cm</div>
+              </div>
+
+              <!-- 1.70 Physical Count -->
+              <div class="p-3.5 rounded-2xl border border-teal-200 bg-teal-50/30 space-y-2.5">
+                <div class="font-extrabold text-xs text-teal-950">1.70 Thickness (DSP170)</div>
+                <div class="text-[11px] text-slate-600">Expected: <strong id="chk-exp-170" class="text-slate-900">0 sq. cm</strong></div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Full Unopened Sheets</label>
+                  <input type="number" step="1" min="0" id="chk-sheets-170" oninput="previewMonthlyVariance()" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Reusable Offcuts (sq. cm)</label>
+                  <input type="number" step="0.1" min="0" id="chk-offcut-170" value="0" oninput="previewMonthlyVariance()" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div id="chk-var-170" class="text-[11px] font-bold text-slate-700 pt-1 border-t border-teal-200/60">Variance: 0 sq. cm</div>
+              </div>
+
+              <!-- 2.84 Physical Count -->
+              <div class="p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/30 space-y-2.5">
+                <div class="font-extrabold text-xs text-indigo-950">2.84 Thickness (DR284M-II)</div>
+                <div class="text-[11px] text-slate-600">Expected: <strong id="chk-exp-284" class="text-slate-900">0 sq. cm</strong></div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Full Unopened Sheets</label>
+                  <input type="number" step="1" min="0" id="chk-sheets-284" oninput="previewMonthlyVariance()" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Reusable Offcuts (sq. cm)</label>
+                  <input type="number" step="0.1" min="0" id="chk-offcut-284" value="0" oninput="previewMonthlyVariance()" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div id="chk-var-284" class="text-[11px] font-bold text-slate-700 pt-1 border-t border-indigo-200/60">Variance: 0 sq. cm</div>
+              </div>
+
+              <!-- 4.70 Physical Count -->
+              <div class="p-3.5 rounded-2xl border border-violet-200 bg-violet-50/30 space-y-2.5">
+                <div class="font-extrabold text-xs text-violet-950">4.70 Thickness (DR470LD)</div>
+                <div class="text-[11px] text-slate-600">Expected: <strong id="chk-exp-470" class="text-slate-900">0 sq. cm</strong></div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Full Unopened Sheets</label>
+                  <input type="number" step="1" min="0" id="chk-sheets-470" oninput="previewMonthlyVariance()" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Reusable Offcuts (sq. cm)</label>
+                  <input type="number" step="0.1" min="0" id="chk-offcut-470" value="0" oninput="previewMonthlyVariance()" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div id="chk-var-470" class="text-[11px] font-bold text-slate-700 pt-1 border-t border-violet-200/60">Variance: 0 sq. cm</div>
+              </div>
+
+              <!-- Solvent Physical Count -->
+              <div class="p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/30 space-y-2.5">
+                <div class="font-extrabold text-xs text-emerald-950">Photopolysol Green A</div>
+                <div class="text-[11px] text-slate-600">Expected: <strong id="chk-exp-sol" class="text-slate-900">0 Ltr</strong></div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Sealed Drums (200 Ltr each)</label>
+                  <input type="number" step="1" min="0" id="chk-sol-drums" oninput="previewMonthlyVariance()" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Open Drum + Tank (Litres)</label>
+                  <input type="number" step="0.1" min="0" id="chk-sol-open" oninput="previewMonthlyVariance()" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div id="chk-var-sol" class="text-[11px] font-bold text-slate-700 pt-1 border-t border-emerald-200/60">Variance: 0 Ltr</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Next Cycle Name *</label>
+                <input type="text" id="chk-next-month" value="January 2027" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Next Monthly Check Date *</label>
+                <input type="date" id="chk-next-date" value="2027-01-31" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Supervisor / Owner Name *</label>
+                <input type="text" id="chk-supervisor" value="Plant Supervisor" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button type="submit" class="py-3 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+                Lock Month-End Variance &amp; Reset Opening Stock
+              </button>
+              <button type="button" onclick="confirmResetBaseline()" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
+                Reset Demo to Dec 2026 Baseline
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Closed Monthly Archives -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+            <h3 class="text-sm font-extrabold text-slate-900">Closed Monthly Stock Check Archives</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <th class="py-2.5 px-3">Closed Period</th>
+                  <th class="py-2.5 px-3">Checked On</th>
+                  <th class="py-2.5 px-3 text-right">GST Sales</th>
+                  <th class="py-2.5 px-3 text-right">Cash Sales</th>
+                  <th class="py-2.5 px-3 text-right">Internal Cost</th>
+                  <th class="py-2.5 px-3 text-right">Net Profit</th>
+                  <th class="py-2.5 px-3 text-right">Stock Variance</th>
+                  <th class="py-2.5 px-3">Verified By</th>
+                </tr>
+              </thead>
+              <tbody id="archives-tbody" class="divide-y divide-slate-100">
+                <tr>
+                  <td colspan="8" class="py-6 text-center text-slate-400">No closed months archived yet. Complete your 1-time check at month-end.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- On-Screen Printable Job Card Preview Modal (Works reliably inside all browsers & iframes) -->
+  <div id="job-card-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto no-print" onclick="if (event.target === this) closeJobCardModal()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">Invoicing Job Card</span>
+          <h3 id="modal-job-card-title" class="text-sm font-extrabold">Job Card #1115</h3>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="copyJobCardNarration()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+            Copy Tally Narration
+          </button>
+          <button type="button" onclick="printJobCardFromModal()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">
+            Print Job Card
+          </button>
+          <button type="button" onclick="openStandaloneJobCardWindow()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold transition" title="Opens in a standalone browser window for printing">
+            Open Print Tab
+          </button>
+          <button type="button" onclick="closeJobCardModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
+            ✕ Close
+          </button>
+        </div>
+      </div>
+      <div id="job-card-modal-body" class="p-5 sm:p-7 overflow-y-auto bg-white">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Printable Job Card Sheet (Visible Only When Printing Job Card) -->
+  <div id="job-card-print-sheet" class="hidden"></div>
+
+  <!-- Google Sheets & Multi-Device Live Sync Modal -->
+  <div id="sync-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto no-print" onclick="if (event.target === this) toggleSyncModal()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 6h-6V5h6v4zm-8-4v4H5V5h6zm-6 6h6v4H5v-4zm8 4v-4h6v4h-6z"/>
+          </svg>
+          <h3 class="text-sm sm:text-base font-extrabold">Google Sheets 2-Way Live Sync &amp; Multi-Device Setup</h3>
+        </div>
+        <button type="button" onclick="toggleSyncModal()" class="text-slate-400 hover:text-white text-xs font-bold">✕ Close</button>
+      </div>
+
+      <div class="p-5 space-y-5 text-xs overflow-y-auto">
+        <!-- Section 1: Google Sheet Connection Form -->
+        <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-extrabold text-emerald-950">Google Sheet Live Sync Connection</div>
+              <p class="text-[11px] text-emerald-800">Auto-updates 5 live tabs (<code class="font-mono font-bold">Summary_KPIs</code>, <code class="font-mono font-bold">Job_Cards</code>, <code class="font-mono font-bold">Per_Plate_Profit</code>, <code class="font-mono font-bold">Inward_Stock</code>, <code class="font-mono font-bold">Monthly_Archives</code>) &amp; syncs across devices every 12s.</p>
+            </div>
+            <span id="modal-gsheet-pill" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-white text-slate-700 border border-emerald-300">Not Connected</span>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-800 mb-1">Google Apps Script Web App URL *</label>
+              <input type="url" id="gsheet-webapp-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Google Sheet URL (Optional — enables 1-click "Open Sheet" button)</label>
+              <input type="url" id="gsheet-viewurl-input" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="saveAndConnectGoogleSheet()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-xs transition">
+              Connect &amp; Push Live Data to Sheet
+            </button>
+            <button type="button" onclick="pullFromGoogleSheet(false)" class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold transition">
+              ↓ Pull Latest from Sheet
+            </button>
+            <button type="button" onclick="copyShareableSheetLink()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition" title="Copy a direct link that auto-connects any phone or PC to this Google Sheet">
+              Copy Team Link
+            </button>
+            <button type="button" onclick="disconnectGoogleSheet()" id="btn-disconnect-gsheet" class="hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold transition">
+              Disconnect
+            </button>
+          </div>
+        </div>
+
+        <!-- Section 2: 3-Step Google Apps Script Setup -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-extrabold text-slate-900">How to Connect Your Google Sheet (Takes 60 Seconds)</div>
+            <button type="button" onclick="copyGoogleAppsScript()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold transition">
+              Copy Google Apps Script
+            </button>
+          </div>
+          <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-700 leading-relaxed">
+            <li>Open a new or existing <strong>Google Sheet</strong> and click <strong>Extensions &rarr; Apps Script</strong>.</li>
+            <li>Delete any starter code, paste the copied script above, and click <strong>Save (Ctrl+S)</strong>.</li>
+            <li>Click <strong>Deploy &rarr; New deployment &rarr; Select type: Web app</strong>, set <em>Execute as:</em> <strong>Me</strong> and <em>Who has access:</em> <strong>Anyone</strong>, click <strong>Deploy</strong>, and paste the generated <code>/exec</code> URL above.</li>
+          </ol>
+          <details class="pt-1">
+            <summary class="cursor-pointer text-[11px] font-bold text-slate-600 hover:text-slate-900">View Apps Script Code</summary>
+            <pre id="gsheet-script-preview" class="mt-2 p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10px] overflow-x-auto max-h-40 select-all"></pre>
+          </details>
+        </div>
+
+        <!-- Section 3: Built-In Cloud Live Sync Status -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex justify-between">
+            <span class="text-slate-500 font-semibold">Workspace Cloud Sync Status:</span>
+            <span id="modal-sync-state" class="font-extrabold text-emerald-700">Live Sync Active</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500 font-semibold">Last Sync Timestamp:</span>
+            <span id="modal-sync-last" class="font-bold text-slate-800 tabular-nums">—</span>
+          </div>
+          <div class="pt-1 border-t border-slate-200">
+            <div class="text-slate-500 font-semibold mb-1">Active Device / Session User ID:</div>
+            <div class="flex items-center gap-2">
+              <code id="modal-sync-uid" class="flex-1 bg-white px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-[11px] text-slate-800 break-all">Local / Google Sheet Mode</code>
+              <button type="button" onclick="copySyncUserId()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold shrink-0">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="custom-firebase-box" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+          <div class="font-extrabold text-amber-900">Optional: Connect Firebase Cloud Database</div>
+          <p class="text-[11px] text-amber-800">Or paste a Firebase Web App Config JSON below for sub-second WebSocket sync:</p>
+          <textarea id="custom-firebase-input" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full rounded-lg border border-amber-300 bg-white p-2 font-mono text-[11px]"></textarea>
+          <button type="button" onclick="connectCustomFirebase()" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-extrabold">Connect Firebase Sync</button>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="forceCloudRefresh()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold">↻ Sync All Now</button>
+          <button type="button" onclick="toggleSyncModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-Blocking Toast Banner -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 text-xs font-semibold flex items-center gap-3 no-print">
+    <span id="toast-msg">Saved successfully</span>
+    <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white font-bold">✕</button>
+  </div>
+
+  <!-- Firebase & Google Sheets Real-Time Multi-Collection Live Sync Engine -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      getDocs,
+      deleteDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Constants & Physical Plate Specifications (All 4 Thicknesses + Recycled Solvent)
+    const NET_SOLVENT_ML_PER_SQCM = (400000.0 / 361857.6) * 0.20; // 0.2210814... ml/sq.cm
+    const GRADE_META = {
+      "1.14": { label: "1.14 Thickness (DSP114)", code: "DSP114", wMm: 1524, lMm: 1067, areaPerSheet: 16261.08, defaultRate: 6400 },
+      "1.70": { label: "1.70 Thickness (DSP170)", code: "DSP170", wMm: 1524, lMm: 1067, areaPerSheet: 16261.08, defaultRate: 6400 },
+      "2.84": { label: "2.84 Thickness (DR284M-II)", code: "DR284M-II", wMm: 2032, lMm: 1270, areaPerSheet: 25806.40, defaultRate: 11335 },
+      "4.70": { label: "4.70 Thickness (DR470LD)", code: "DR470LD", wMm: 900, lMm: 1200, areaPerSheet: 10800.00, defaultRate: 6080 }
+    };
+
+    const GOOGLE_APPS_SCRIPT_CODE = [
+      "function doGet(e) {",
+      "  var ss = SpreadsheetApp.getActiveSpreadsheet();",
+      "  var metaSheet = ss.getSheetByName('_SyncMeta');",
+      "  if (!metaSheet) {",
+      "    return ContentService.createTextOutput(JSON.stringify({ status: 'empty' })).setMimeType(ContentService.MimeType.JSON);",
+      "  }",
+      "  var jsonStr = metaSheet.getRange('A1').getValue();",
+      "  if (!jsonStr) {",
+      "    return ContentService.createTextOutput(JSON.stringify({ status: 'empty' })).setMimeType(ContentService.MimeType.JSON);",
+      "  }",
+      "  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', payload: JSON.parse(jsonStr) })).setMimeType(ContentService.MimeType.JSON);",
+      "}",
+      "",
+      "function doPost(e) {",
+      "  try {",
+      "    var body = JSON.parse(e.postData.contents);",
+      "    var ss = SpreadsheetApp.getActiveSpreadsheet();",
+      "    writeSheetRows(ss, 'Summary_KPIs', body.summaryRows);",
+      "    writeSheetRows(ss, 'Job_Cards', body.jobCardRows);",
+      "    writeSheetRows(ss, 'Per_Plate_Profit', body.perPlateRows);",
+      "    writeSheetRows(ss, 'Inward_Stock', body.inwardRows);",
+      "    writeSheetRows(ss, 'Monthly_Archives', body.archiveRows);",
+      "    var metaSheet = ss.getSheetByName('_SyncMeta') || ss.insertSheet('_SyncMeta');",
+      "    metaSheet.getRange('A1').setValue(JSON.stringify(body.state));",
+      "    metaSheet.getRange('B1').setValue(new Date().toISOString());",
+      "    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', syncedAt: new Date().toISOString() })).setMimeType(ContentService.MimeType.JSON);",
+      "  } catch (err) {",
+      "    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() })).setMimeType(ContentService.MimeType.JSON);",
+      "  }",
+      "}",
+      "",
+      "function writeSheetRows(ss, name, rows) {",
+      "  var sheet = ss.getSheetByName(name) || ss.insertSheet(name);",
+      "  sheet.clearContents();",
+      "  if (rows && rows.length > 0) {",
+      "    sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);",
+      "    sheet.getRange(1, 1, 1, rows[0].length).setFontWeight('bold');",
+      "    sheet.setFrozenRows(1);",
+      "  }",
+      "}"
+    ].join("\n");
+
+    // Safe Storage Wrapper (Prevents SecurityError in restricted iframes)
+    const safeStore = {
+      get(key) {
+        try {
+          return window.localStorage ? window.localStorage.getItem(key) : null;
+        } catch (e) {
+          return null;
+        }
+      },
+      set(key, val) {
+        try {
+          if (window.localStorage) window.localStorage.setItem(key, val);
+        } catch (e) {}
+      }
+    };
+
+    // Pre-Loaded Verified December 2026 Baseline (Vinsak + Intime + Nu Lith + Tally Voucher #1115)
+    function createInitialDecemberState() {
+      const dr470CostPerSqCm = 72960.00 / 129600.0;
+      const netSolventCostPerSqCm = (120000.00 / 361857.6) * 0.20;
+      const v1115SellRate = 1.25;
+      const v1115Waste = 0.10;
+      const unitCost10w = (dr470CostPerSqCm / (1 - v1115Waste)) + netSolventCostPerSqCm;
+
+      const rawV1115Lines = [
+        { jobName: "ADF0152- Apex Duracast Swirltex-30kg,231225 1", w: 38.5, h: 55.0, qty: 2 },
+        { jobName: "ADF0152- Apex Duracast Swirltex-30kg,231225 1", w: 38.5, h: 33.5, qty: 1 },
+        { jobName: "ADF0152- Apex Duracast Swirltex-30kg,231225 1", w: 38.5, h: 39.5, qty: 1 },
+        { jobName: "ADF1014_Duramark Bag 25kg_20x30 inch", w: 48.0, h: 62.0, qty: 1 },
+        { jobName: "ADF1014_Duramark Bag 25kg_20x30 inch", w: 28.0, h: 62.0, qty: 1 },
+        { jobName: "ADF2028_STONE SECURE READY MIX PLASTER 40 KG_Back", w: 46.5, h: 46.0, qty: 1 },
+        { jobName: "ADF2028_STONE SECURE READY MIX PLASTER 40 KG_Back", w: 46.0, h: 62.0, qty: 1 }
+      ];
+
+      const v1115Lines = rawV1115Lines.map((l) => {
+        const areaPerPlate = l.w * l.h;
+        const totalArea = areaPerPlate * l.qty;
+        const revPerPlate = areaPerPlate * v1115SellRate;
+        const costPerPlate = areaPerPlate * unitCost10w;
+        const profitPerPlate = revPerPlate - costPerPlate;
+        return {
+          ...l,
+          areaPerPlate: Number(areaPerPlate.toFixed(2)),
+          totalArea: Number(totalArea.toFixed(2)),
+          revPerPlate: Number(revPerPlate.toFixed(2)),
+          costPerPlate: Number(costPerPlate.toFixed(2)),
+          profitPerPlate: Number(profitPerPlate.toFixed(2)),
+          lineProfit: Number((profitPerPlate * l.qty).toFixed(2))
+        };
+      });
+
+      return {
+        cycleLabel: "December 2026",
+        cycleStart: "2026-12-01",
+        nextCheckDate: "2026-12-31",
+        inwards: [
+          {
+            id: "INW-VINSAK-114",
+            createdAt: 1796083201000,
+            invoiceNo: "VIMHCO2627/7725",
+            date: "2026-12-01",
+            supplier: "VINSAK INDIA PVT LTD",
+            category: "PLATE",
+            grade: "1.14",
+            gradeLabel: "1.14 Thickness (DSP114)",
+            widthMm: 1524,
+            lengthMm: 1067,
+            openingSheets: 14,
+            openingQty: 227655.12,
+            unit: "sq. cm",
+            baseAmount: 89600.00,
+            allocatedFreight: 1076.92,
+            ratePerUnitEx: 90676.92 / 227655.12,
+            netAmount: 90676.92
+          },
+          {
+            id: "INW-VINSAK-170",
+            createdAt: 1796083202000,
+            invoiceNo: "VIMHCO2627/7725",
+            date: "2026-12-01",
+            supplier: "VINSAK INDIA PVT LTD",
+            category: "PLATE",
+            grade: "1.70",
+            gradeLabel: "1.70 Thickness (DSP170)",
+            widthMm: 1524,
+            lengthMm: 1067,
+            openingSheets: 12,
+            openingQty: 195132.96,
+            unit: "sq. cm",
+            baseAmount: 76800.00,
+            allocatedFreight: 923.08,
+            ratePerUnitEx: 77723.08 / 195132.96,
+            netAmount: 77723.08
+          },
+          {
+            id: "INW-INTIME-79",
+            createdAt: 1796169601000,
+            invoiceNo: "79",
+            date: "2026-12-02",
+            supplier: "INTIME GRAPHICS INDIA",
+            category: "SOLVENT",
+            grade: "SOLVENT",
+            gradeLabel: "Photopolysol Green A (200L × 2 Drums)",
+            openingQty: 400.0,
+            unit: "Ltr",
+            ratePerUnitEx: 300.00,
+            recyclingPct: 80,
+            netAmount: 120000.00
+          },
+          {
+            id: "INW-NULITH-284",
+            createdAt: 1796169602000,
+            invoiceNo: "002254",
+            date: "2026-12-02",
+            supplier: "NU LITH GRAPHIC PVT LTD",
+            category: "PLATE",
+            grade: "2.84",
+            gradeLabel: "2.84 Thickness (DR284M-II)",
+            widthMm: 2032,
+            lengthMm: 1270,
+            openingSheets: 9,
+            openingQty: 232257.6,
+            unit: "sq. cm",
+            baseAmount: 102015.00,
+            allocatedFreight: 0,
+            ratePerUnitEx: 102015.00 / 232257.6,
+            netAmount: 102015.00
+          },
+          {
+            id: "INW-NULITH-470",
+            createdAt: 1796169603000,
+            invoiceNo: "002254",
+            date: "2026-12-02",
+            supplier: "NU LITH GRAPHIC PVT LTD",
+            category: "PLATE",
+            grade: "4.70",
+            gradeLabel: "4.70 Thickness (DR470LD)",
+            widthMm: 900,
+            lengthMm: 1200,
+            openingSheets: 12,
+            openingQty: 129600.0,
+            unit: "sq. cm",
+            baseAmount: 72960.00,
+            allocatedFreight: 0,
+            ratePerUnitEx: 72960.00 / 129600.0,
+            netAmount: 72960.00
+          }
+        ],
+        dispatches: [
+          {
+            id: "DISP-1115",
+            createdAt: 1796083205000,
+            date: "2026-12-01",
+            voucherNo: "1115",
+            channel: "GST",
+            partyName: "RISHI TECHTEX LTD - VAPI",
+            grade: "4.70",
+            sellRatePerSqCm: 1.25,
+            offcutWastePct: 10,
+            gstType: "CGST_SGST",
+            operator: "Tally Import",
+            remarks: "Tally Sales Voucher #1115 — Rishi Techtex Ltd Vapi",
+            lines: v1115Lines,
+            totalPlateCount: 8,
+            netAreaSqCm: 16748.50,
+            grossAreaSqCm: 18609.44,
+            solventUsedLtr: 3.70,
+            taxableAmount: 20935.63,
+            cgstAmount: 1884.21,
+            sgstAmount: 1884.21,
+            igstAmount: 0.00,
+            roundOff: -0.05,
+            grossTotal: 24704.00,
+            totalDirectCost: 11587.26,
+            netProfit: 9348.37
+          }
+        ],
+        archives: [],
+        auditTrail: [
+          {
+            id: "AUD-INIT-1",
+            ts: "2026-12-02 18:30",
+            createdAt: 1796236200000,
+            msg: "Loaded Vinsak Inv VIMHCO2627/7725 (1.14 & 1.70), Nu Lith Inv #002254 (2.84 & 4.70), Intime Inv #79 (400 Ltr), and Tally Voucher #1115."
+          }
+        ]
+      };
+    }
+
+    // Core Application State & Sync Config
+    const LOCAL_STORAGE_KEY = "avighna_flexo_control_v4";
+    const DEFAULT_GSHEET_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwmjVS2etf62E0uA6eIYs46hJ6qtq5IqY0NopO_xVAEaxcJRFu7HFbgTOEMjiqxzq4Pmg/exec";
+    const isGsheetManuallyDisconnected = safeStore.get("avighna_gsheet_disconnected") === "1";
+
+    let state = createInitialDecemberState();
+    let currentChannel = "GST";
+    let inwardCategory = "PLATE";
+    let profitViewMode = "PER_PLATE";
+    let cutRows = [{ jobName: "", w: 40, h: 50, qty: 1 }];
+    let activeModalCard = null;
+    let lastStateUpdatedAt = Date.now();
+
+    let googleSheetConfig = {
+      webAppUrl: isGsheetManuallyDisconnected ? "" : (safeStore.get("avighna_gsheet_webapp") || DEFAULT_GSHEET_WEBAPP_URL),
+      sheetUrl: safeStore.get("avighna_gsheet_view") || "",
+      lastSyncedAt: null
+    };
+    let gsheetPollTimer = null;
+
+    let db = null;
+    let currentUser = null;
+    let appId = typeof __app_id !== "undefined" ? __app_id : "avighna-digiflex-flexo";
+    let unsubscribeListeners = [];
+
+    // Formatting & Clipboard Helpers
+    function formatINR(num, decimals = 0) {
+      const val = Number(num || 0);
+      return "₹" + val.toLocaleString("en-IN", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatNum(num, decimals = 2) {
+      const val = Number(num || 0);
+      return val.toLocaleString("en-IN", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function copyTextSafe(text, successMsg) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(successMsg || "Copied to clipboard");
+      } catch (e) {
+        showToast("Unable to copy automatically — please select and copy manually.", true);
+      }
+    }
+
+    function nowTimestampStr() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10) + " " + d.toTimeString().slice(0, 5);
+    }
+
+    function timeOnlyStr(ts) {
+      if (!ts) return "";
+      const d = new Date(ts);
+      return d.toTimeString().slice(0, 8);
+    }
+
+    // Load Local Cache Safely
+    function loadLocalCache() {
+      try {
+        const raw = safeStore.get(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.inwards) && Array.isArray(parsed.dispatches)) {
+            state = parsed;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveLocalCache() {
+      lastStateUpdatedAt = Date.now();
+      safeStore.set(LOCAL_STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function addAuditEntry(msg) {
+      const entry = {
+        id: "AUD-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+        ts: nowTimestampStr(),
+        createdAt: Date.now(),
+        msg
+      };
+      state.auditTrail.unshift(entry);
+      if (state.auditTrail.length > 80) state.auditTrail = state.auditTrail.slice(0, 80);
+      return entry;
+    }
+
+    // Core Inventory & Financial Calculator
+    function computeInventoryAndMetrics() {
+      const grades = ["1.14", "1.70", "2.84", "4.70"];
+      const stock = {};
+      grades.forEach((g) => {
+        stock[g] = { openSqCm: 0, openVal: 0, usedSqCm: 0, remSqCm: 0, remSheets: 0, remVal: 0, ratePerSqCm: 0 };
+      });
+      const sol = { openLtr: 0, openVal: 0, usedLtr: 0, remLtr: 0, remDrums: 0, remVal: 0, ratePerLtr: 300, recyclingPct: 80 };
+
+      state.inwards.forEach((item) => {
+        if (item.category === "PLATE" && stock[item.grade]) {
+          stock[item.grade].openSqCm += Number(item.openingQty || 0);
+          stock[item.grade].openVal += Number(item.netAmount || 0);
+        } else if (item.category === "SOLVENT") {
+          sol.openLtr += Number(item.openingQty || 0);
+          sol.openVal += Number(item.netAmount || 0);
+          if (item.recyclingPct !== undefined) sol.recyclingPct = Number(item.recyclingPct);
+        }
+      });
+
+      grades.forEach((g) => {
+        stock[g].ratePerSqCm = stock[g].openSqCm > 0
+          ? stock[g].openVal / stock[g].openSqCm
+          : (GRADE_META[g].defaultRate / GRADE_META[g].areaPerSheet);
+      });
+      sol.ratePerLtr = sol.openLtr > 0 ? sol.openVal / sol.openLtr : 300.0;
+
+      let gstSales = 0;
+      let cashSales = 0;
+      let internalCost = 0;
+      let netProfit = 0;
+
+      state.dispatches.forEach((d) => {
+        const g = d.grade;
+        if (stock[g]) {
+          stock[g].usedSqCm += Number(d.grossAreaSqCm || 0);
+        }
+        sol.usedLtr += Number(d.solventUsedLtr || 0);
+
+        if (d.channel === "GST") {
+          gstSales += Number(d.taxableAmount || 0);
+          netProfit += Number(d.netProfit || 0);
+        } else if (d.channel === "CASH") {
+          cashSales += Number(d.taxableAmount || 0);
+          netProfit += Number(d.netProfit || 0);
+        } else if (d.channel === "INTERNAL") {
+          internalCost += Number(d.totalDirectCost || 0);
+        }
+      });
+
+      grades.forEach((g) => {
+        stock[g].remSqCm = Math.max(0, stock[g].openSqCm - stock[g].usedSqCm);
+        stock[g].remSheets = stock[g].remSqCm / GRADE_META[g].areaPerSheet;
+        stock[g].remVal = stock[g].remSqCm * stock[g].ratePerSqCm;
+      });
+
+      sol.remLtr = Math.max(0, sol.openLtr - sol.usedLtr);
+      sol.remDrums = sol.remLtr / 200.0;
+      sol.remVal = sol.remLtr * sol.ratePerLtr;
+
+      const netLossFactor = (100 - sol.recyclingPct) / 100.0;
+      const netSolventCostPerSqCm = (NET_SOLVENT_ML_PER_SQCM / 1000.0) * sol.ratePerLtr * (netLossFactor / 0.20);
+
+      return {
+        stock,
+        sol,
+        gstSales,
+        cashSales,
+        internalCost,
+        netProfit,
+        netSolventCostPerSqCm
+      };
+    }
+
+    // Master UI Renderer
+    function renderAll() {
+      const m = computeInventoryAndMetrics();
+
+      document.getElementById("active-cycle-badge").textContent = "Cycle: " + state.cycleLabel;
+
+      ["114", "170", "284", "470"].forEach((code) => {
+        const gKey = code === "114" ? "1.14" : code === "170" ? "1.70" : code === "284" ? "2.84" : "4.70";
+        const s = m.stock[gKey];
+        document.getElementById("kpi-" + code + "-sqcm").textContent = formatNum(s.remSqCm, 1) + " sq. cm";
+        document.getElementById("kpi-" + code + "-sheets").textContent = formatNum(s.remSheets, 2) + " sheets";
+        document.getElementById("kpi-" + code + "-val").textContent = formatINR(s.remVal, 0);
+      });
+
+      document.getElementById("kpi-sol-ltr").textContent = formatNum(m.sol.remLtr, 2) + " Ltr";
+      document.getElementById("kpi-sol-drums").textContent = formatNum(m.sol.remDrums, 2) + " drums";
+      document.getElementById("kpi-sol-val").textContent = formatINR(m.sol.remVal, 0);
+
+      document.getElementById("kpi-net-profit").textContent = formatINR(m.netProfit, 0);
+      document.getElementById("kpi-gst-sales").textContent = formatINR(m.gstSales, 0);
+      document.getElementById("kpi-cash-sales").textContent = formatINR(m.cashSales, 0);
+      document.getElementById("kpi-int-cost").textContent = formatINR(m.internalCost, 0);
+
+      renderCutRows();
+      recalcDispatchPreview();
+      renderProfitLedger();
+      renderInwardTable();
+      renderArchivesTable();
+      renderAuditTrail();
+      populateMonthlyCheckDefaults();
+    }
+
+    // Tab Switching
+    window.switchTab = function (tab) {
+      ["dispatch", "profit", "inward", "monthly-check"].forEach((t) => {
+        const panel = document.getElementById("panel-" + t);
+        const btn = document.getElementById("tab-btn-" + t);
+        if (panel) panel.classList.toggle("hidden", t !== tab);
+        if (btn) {
+          if (t === tab) {
+            btn.className = "tab-btn flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-900 text-white shadow-xs";
+          } else {
+            btn.className = "tab-btn flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100";
+          }
+        }
+      });
+      if (tab === "profit") renderProfitLedger();
+      if (tab === "monthly-check") populateMonthlyCheckDefaults();
+    };
+
+    // Channel & Party Presets
+    window.setChannel = function (ch) {
+      currentChannel = ch;
+      ["GST", "CASH", "INTERNAL"].forEach((c) => {
+        const btn = document.getElementById("ch-btn-" + c);
+        if (!btn) return;
+        if (c === ch) {
+          btn.className = "ch-btn py-3 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-left transition";
+        } else {
+          btn.className = "ch-btn py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition";
+        }
+      });
+
+      const rateInput = document.getElementById("disp-rate");
+      const gstWrap = document.getElementById("gst-type-wrapper");
+      if (ch === "INTERNAL") {
+        rateInput.value = "0";
+        gstWrap.classList.add("opacity-40", "pointer-events-none");
+      } else {
+        if (Number(rateInput.value) === 0) rateInput.value = "1.25";
+        gstWrap.classList.remove("opacity-40", "pointer-events-none");
+      }
+      renderCutRows();
+      recalcDispatchPreview();
+    };
+
+    window.setPartyPreset = function (party, ch) {
+      document.getElementById("disp-party").value = party;
+      setChannel(ch);
+    };
+
+    // Multi-Line Plate Cut Rows
+    window.addCutRow = function () {
+      const lastJob = cutRows.length > 0 ? cutRows[cutRows.length - 1].jobName : "";
+      cutRows.push({ jobName: lastJob, w: 40, h: 50, qty: 1 });
+      renderCutRows();
+      recalcDispatchPreview();
+    };
+
+    window.updateCutRow = function (idx, field, val) {
+      if (!cutRows[idx]) return;
+      if (field === "jobName") {
+        cutRows[idx].jobName = val;
+      } else {
+        cutRows[idx][field] = Math.max(0, Number(val || 0));
+      }
+      renderCutRows();
+      recalcDispatchPreview();
+    };
+
+    window.removeCutRow = function (idx) {
+      if (cutRows.length <= 1) {
+        showToast("At least 1 plate line is required.", true);
+        return;
+      }
+      cutRows.splice(idx, 1);
+      renderCutRows();
+      recalcDispatchPreview();
+    };
+
+    function getUnitCostForCurrentForm() {
+      const m = computeInventoryAndMetrics();
+      const grade = document.getElementById("disp-grade").value;
+      const wastePct = Math.min(60, Math.max(0, Number(document.getElementById("disp-waste").value || 0))) / 100.0;
+      const plateRate = m.stock[grade].ratePerSqCm;
+      const effPlateRate = plateRate / (1 - wastePct);
+      return effPlateRate + m.netSolventCostPerSqCm;
+    }
+
+    function renderCutRows() {
+      const tbody = document.getElementById("cut-rows-tbody");
+      if (!tbody) return;
+      const sellRate = currentChannel === "INTERNAL" ? 0 : Number(document.getElementById("disp-rate").value || 0);
+      const unitCost = getUnitCostForCurrentForm();
+
+      tbody.innerHTML = cutRows.map((r, idx) => {
+        const areaPerPlate = (Number(r.w) || 0) * (Number(r.h) || 0);
+        const totalArea = areaPerPlate * (Number(r.qty) || 0);
+        const revPerPlate = areaPerPlate * sellRate;
+        const costPerPlate = areaPerPlate * unitCost;
+        const profPerPlate = revPerPlate - costPerPlate;
+        const profColor = currentChannel === "INTERNAL"
+          ? "text-sky-700"
+          : profPerPlate >= 0 ? "text-emerald-700" : "text-rose-600";
+
+        return `
+          <tr>
+            <td class="py-2 px-3">
+              <input type="text" value="${escapeHtml(r.jobName)}" placeholder="Job / Design name" oninput="updateCutRow(${idx}, 'jobName', this.value)" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium" />
+            </td>
+            <td class="py-2 px-2">
+              <input type="number" step="0.1" min="0" value="${r.w}" oninput="updateCutRow(${idx}, 'w', this.value)" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold tabular-nums" />
+            </td>
+            <td class="py-2 px-2">
+              <input type="number" step="0.1" min="0" value="${r.h}" oninput="updateCutRow(${idx}, 'h', this.value)" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold tabular-nums" />
+            </td>
+            <td class="py-2 px-2">
+              <input type="number" step="1" min="1" value="${r.qty}" oninput="updateCutRow(${idx}, 'qty', this.value)" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold tabular-nums" />
+            </td>
+            <td class="py-2 px-3 text-right font-bold text-slate-800 tabular-nums">${formatNum(totalArea, 2)}</td>
+            <td class="py-2 px-3 text-right font-extrabold ${profColor} tabular-nums">${formatINR(profPerPlate, 2)}</td>
+            <td class="py-2 px-2 text-center">
+              <button type="button" onclick="removeCutRow(${idx})" class="text-slate-400 hover:text-rose-600 font-bold px-1" title="Remove row">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function computeDraftDispatchObject() {
+      const m = computeInventoryAndMetrics();
+      const grade = document.getElementById("disp-grade").value;
+      const sellRate = currentChannel === "INTERNAL" ? 0 : Math.max(0, Number(document.getElementById("disp-rate").value || 0));
+      const wastePct = Math.min(60, Math.max(0, Number(document.getElementById("disp-waste").value || 0)));
+      const gstType = document.getElementById("disp-gst-type").value;
+      const unitCost = getUnitCostForCurrentForm();
+
+      let totalPlateCount = 0;
+      let netAreaSqCm = 0;
+      const lines = cutRows.map((r) => {
+        const w = Math.max(0, Number(r.w || 0));
+        const h = Math.max(0, Number(r.h || 0));
+        const qty = Math.max(1, Math.round(Number(r.qty || 1)));
+        const areaPerPlate = w * h;
+        const totalArea = areaPerPlate * qty;
+        const revPerPlate = areaPerPlate * sellRate;
+        const costPerPlate = areaPerPlate * unitCost;
+        const profitPerPlate = revPerPlate - costPerPlate;
+
+        totalPlateCount += qty;
+        netAreaSqCm += totalArea;
+
+        return {
+          jobName: (r.jobName || "").trim() || "Standard Flexo Plate",
+          w,
+          h,
+          qty,
+          areaPerPlate: Number(areaPerPlate.toFixed(2)),
+          totalArea: Number(totalArea.toFixed(2)),
+          revPerPlate: Number(revPerPlate.toFixed(2)),
+          costPerPlate: Number(costPerPlate.toFixed(2)),
+          profitPerPlate: Number(profitPerPlate.toFixed(2)),
+          lineProfit: Number((profitPerPlate * qty).toFixed(2))
+        };
+      });
+
+      const grossAreaSqCm = netAreaSqCm / (1 - (wastePct / 100.0));
+      const solventUsedLtr = (netAreaSqCm * NET_SOLVENT_ML_PER_SQCM) / 1000.0;
+      const taxableAmount = Number((netAreaSqCm * sellRate).toFixed(2));
+
+      let cgstAmount = 0;
+      let sgstAmount = 0;
+      let igstAmount = 0;
+      let roundOff = 0;
+      let grossTotal = taxableAmount;
+
+      if (currentChannel === "GST") {
+        if (gstType === "CGST_SGST") {
+          cgstAmount = Number((taxableAmount * 0.09).toFixed(2));
+          sgstAmount = Number((taxableAmount * 0.09).toFixed(2));
+        } else {
+          igstAmount = Number((taxableAmount * 0.18).toFixed(2));
+        }
+        const preRound = taxableAmount + cgstAmount + sgstAmount + igstAmount;
+        grossTotal = Math.round(preRound);
+        roundOff = Number((grossTotal - preRound).toFixed(2));
+      }
+
+      const totalDirectCost = Number((netAreaSqCm * unitCost).toFixed(2));
+      const netProfit = Number((taxableAmount - totalDirectCost).toFixed(2));
+
+      return {
+        id: "DISP-" + Date.now(),
+        createdAt: Date.now(),
+        date: document.getElementById("disp-date").value || new Date().toISOString().slice(0, 10),
+        voucherNo: (document.getElementById("disp-voucher").value || "").trim() || "DRAFT",
+        channel: currentChannel,
+        partyName: (document.getElementById("disp-party").value || "").trim() || "WALK-IN / UNSPECIFIED PARTY",
+        grade,
+        sellRatePerSqCm: sellRate,
+        offcutWastePct: wastePct,
+        gstType,
+        operator: (document.getElementById("disp-operator").value || "").trim() || "Plate Room Operator",
+        remarks: (document.getElementById("disp-remarks").value || "").trim(),
+        lines,
+        totalPlateCount,
+        netAreaSqCm: Number(netAreaSqCm.toFixed(2)),
+        grossAreaSqCm: Number(grossAreaSqCm.toFixed(2)),
+        solventUsedLtr: Number(solventUsedLtr.toFixed(2)),
+        taxableAmount,
+        cgstAmount,
+        sgstAmount,
+        igstAmount,
+        roundOff,
+        grossTotal,
+        totalDirectCost,
+        netProfit,
+        remStockAfter: Math.max(0, m.stock[grade].remSqCm - grossAreaSqCm)
+      };
+    }
+
+    window.recalcDispatchPreview = function () {
+      const d = computeDraftDispatchObject();
+      const badge = document.getElementById("prev-channel-badge");
+      if (d.channel === "GST") {
+        badge.textContent = "GST BILLED";
+        badge.className = "px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold";
+      } else if (d.channel === "CASH") {
+        badge.textContent = "CASH / MEMO";
+        badge.className = "px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[11px] font-bold";
+      } else {
+        badge.textContent = "INTERNAL PRESS";
+        badge.className = "px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[11px] font-bold";
+      }
+
+      document.getElementById("prev-plate-count").textContent = d.totalPlateCount + (d.totalPlateCount === 1 ? " plate" : " plates");
+      document.getElementById("prev-net-area").textContent = formatNum(d.netAreaSqCm, 2) + " sq. cm";
+      document.getElementById("prev-gross-area").textContent = formatNum(d.grossAreaSqCm, 2) + " sq. cm";
+      document.getElementById("prev-solvent-ltr").textContent = formatNum(d.solventUsedLtr, 2) + " Ltr";
+
+      document.getElementById("prev-taxable").textContent = formatINR(d.taxableAmount, 2);
+      const gstAmt = d.cgstAmount + d.sgstAmount + d.igstAmount;
+      document.getElementById("prev-gst-amt").textContent = formatINR(gstAmt, 2);
+      document.getElementById("prev-gross-total").textContent = formatINR(d.grossTotal, 2);
+      document.getElementById("prev-direct-cost").textContent = formatINR(d.totalDirectCost, 2);
+      document.getElementById("prev-net-profit").textContent = formatINR(d.netProfit, 2);
+
+      const marginPct = d.taxableAmount > 0 ? (d.netProfit / d.taxableAmount) * 100 : 0;
+      document.getElementById("prev-margin-pct").textContent = d.channel === "INTERNAL"
+        ? "Internal press material cost"
+        : marginPct.toFixed(1) + "% gross margin";
+    };
+
+    // Build Tally Narration String
+    function buildTallyNarration(card) {
+      const gradeMeta = GRADE_META[card.grade] || { label: card.grade + " Thickness" };
+      const linesOut = [gradeMeta.label];
+      let lastJob = null;
+      (card.lines || []).forEach((l) => {
+        if (l.jobName && l.jobName !== lastJob) {
+          linesOut.push(l.jobName);
+          lastJob = l.jobName;
+        }
+        linesOut.push(`${l.w}*${l.h}*${l.qty}`);
+      });
+      return linesOut.join("\n");
+    }
+
+    window.copyTallyNarration = function () {
+      const draft = computeDraftDispatchObject();
+      copyTextSafe(buildTallyNarration(draft), "Copied Tally narration (W*H*Qty) to clipboard!");
+    };
+
+    window.copyJobCardNarration = function () {
+      if (!activeModalCard) return;
+      copyTextSafe(buildTallyNarration(activeModalCard), "Copied Job Card Tally narration to clipboard!");
+    };
+
+    // Save Job Card & Deduct Stock
+    window.submitJobCard = async function (openModalAfter = true) {
+      const form = document.getElementById("dispatch-form");
+      if (form && !form.reportValidity()) return;
+
+      const draft = computeDraftDispatchObject();
+      if (draft.netAreaSqCm <= 0) {
+        showToast("Enter valid plate width, height, and quantity.", true);
+        return;
+      }
+
+      delete draft.remStockAfter;
+      state.dispatches.unshift(draft);
+      const aud = addAuditEntry(
+        `Job Card #${draft.voucherNo} (${draft.channel}) for ${draft.partyName}: ${draft.totalPlateCount} plates (${formatNum(draft.netAreaSqCm, 2)} sq. cm) on ${draft.grade} Thickness.`
+      );
+
+      saveLocalCache();
+      renderAll();
+      await syncDispatchToCloud(draft, aud);
+      await pushToGoogleSheet(true);
+
+      // Increment Voucher # if numeric
+      const numVch = parseInt(draft.voucherNo, 10);
+      if (!isNaN(numVch)) {
+        document.getElementById("disp-voucher").value = String(numVch + 1);
+      }
+      cutRows = [{ jobName: "", w: 40, h: 50, qty: 1 }];
+      document.getElementById("disp-remarks").value = "";
+      renderCutRows();
+      recalcDispatchPreview();
+
+      showToast(`Job Card #${draft.voucherNo} saved & stock deducted!`);
+      if (openModalAfter) {
+        openJobCardModalWithData(draft, false);
+      }
+    };
+
+    // Job Card Modal & Printing (Billing-Clean Sheet — No Internal Cost/Profit Shown)
+    function buildJobCardHTML(card, isDraft) {
+      const gradeMeta = GRADE_META[card.grade] || { label: card.grade + " Thickness", code: card.grade };
+      const rowsHtml = (card.lines || []).map((l, i) => `
+        <tr class="border-b border-slate-200">
+          <td class="py-2 px-2.5 text-slate-500 font-semibold">${i + 1}</td>
+          <td class="py-2 px-2.5 font-semibold text-slate-900">${escapeHtml(l.jobName)}</td>
+          <td class="py-2 px-2.5 font-mono font-bold text-slate-800">${l.w} × ${l.h} cm</td>
+          <td class="py-2 px-2.5 text-center font-bold">${l.qty}</td>
+          <td class="py-2 px-2.5 text-right tabular-nums">${formatNum(l.areaPerPlate, 2)}</td>
+          <td class="py-2 px-2.5 text-right font-bold tabular-nums">${formatNum(l.totalArea, 2)}</td>
+          <td class="py-2 px-2.5 text-right font-bold tabular-nums">${formatINR(l.revPerPlate * l.qty, 2)}</td>
+        </tr>
+      `).join("");
+
+      const taxRows = card.channel === "GST" ? `
+        ${card.gstType === "CGST_SGST" ? `
+          <div class="flex justify-between text-xs py-1"><span>Output CGST @ 9%:</span><span class="font-bold tabular-nums">${formatINR(card.cgstAmount, 2)}</span></div>
+          <div class="flex justify-between text-xs py-1"><span>Output SGST @ 9%:</span><span class="font-bold tabular-nums">${formatINR(card.sgstAmount, 2)}</span></div>
+        ` : `
+          <div class="flex justify-between text-xs py-1"><span>Output IGST @ 18%:</span><span class="font-bold tabular-nums">${formatINR(card.igstAmount, 2)}</span></div>
+        `}
+        <div class="flex justify-between text-xs py-1"><span>Round Off:</span><span class="font-bold tabular-nums">${card.roundOff >= 0 ? "+" : ""}${Number(card.roundOff || 0).toFixed(2)}</span></div>
+      ` : "";
+
+      return `
+        <div class="border-2 border-slate-900 rounded-xl p-5 bg-white text-slate-900">
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b-2 border-slate-900">
+            <div>
+              <div class="text-lg font-extrabold tracking-tight">AVIGHNA DIGIFLEX</div>
+              <div class="text-xs font-semibold text-slate-600">Plot No. 92, Survey No. 2, Daman Ganga Industrial Park-II, Karvad, Vapi - 396195</div>
+              <div class="text-[11px] font-bold text-slate-500 mt-0.5">Unit: Prahaar Packaging LLP • Digital Flexo Plate Division</div>
+            </div>
+            <div class="text-right">
+              <div class="inline-block px-3 py-1 rounded bg-slate-900 text-white text-xs font-extrabold uppercase tracking-wider">
+                ${isDraft ? "DRAFT JOB CARD" : "FLEXO PLATE JOB CARD"}
+              </div>
+              <div class="text-sm font-extrabold mt-1">Job Card / Vch #: ${escapeHtml(card.voucherNo)}</div>
+              <div class="text-xs font-semibold text-slate-600">Date: ${escapeHtml(card.date)} • Mode: ${escapeHtml(card.channel)}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3.5 border-b border-slate-300 text-xs">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase text-slate-400">Customer / Billed To</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHtml(card.partyName)}</div>
+              ${card.remarks ? `<div class="text-xs text-slate-600 mt-1"><strong>Notes:</strong> ${escapeHtml(card.remarks)}</div>` : ""}
+            </div>
+            <div class="sm:text-right">
+              <div class="text-[10px] font-extrabold uppercase text-slate-400">Tally Item / Plate Thickness</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHtml(gradeMeta.label)}</div>
+              <div class="text-xs text-slate-600 mt-0.5">Billing Rate: <strong>${formatINR(card.sellRatePerSqCm, 2)} / sq. cm</strong></div>
+            </div>
+          </div>
+
+          <div class="mt-4 overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 border-y border-slate-300 text-[10px] font-extrabold uppercase text-slate-700">
+                  <th class="py-2 px-2.5">#</th>
+                  <th class="py-2 px-2.5">Job / Artwork Description</th>
+                  <th class="py-2 px-2.5">Size (W × H)</th>
+                  <th class="py-2 px-2.5 text-center">Qty</th>
+                  <th class="py-2 px-2.5 text-right">Area / Plate</th>
+                  <th class="py-2 px-2.5 text-right">Total CM</th>
+                  <th class="py-2 px-2.5 text-right">Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="mt-4 pt-3 border-t-2 border-slate-900 flex flex-col sm:flex-row justify-between gap-4">
+            <div class="text-xs space-y-1">
+              <div><strong>Total Plates:</strong> ${card.totalPlateCount}</div>
+              <div><strong>Total Billed Area:</strong> ${formatNum(card.netAreaSqCm, 2)} sq. cm</div>
+              <div><strong>Plate Room Operator:</strong> ${escapeHtml(card.operator)}</div>
+            </div>
+            <div class="w-full sm:w-64 bg-slate-50 border border-slate-300 rounded-lg p-3">
+              <div class="flex justify-between text-xs py-1"><span>Taxable Amount:</span><span class="font-bold tabular-nums">${formatINR(card.taxableAmount, 2)}</span></div>
+              ${taxRows}
+              <div class="flex justify-between text-sm font-extrabold pt-1.5 mt-1 border-t border-slate-300">
+                <span>Grand Total:</span>
+                <span class="tabular-nums">${formatINR(card.grossTotal, 2)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-dashed border-slate-300 flex justify-between text-[11px] font-semibold text-slate-500">
+            <div>Prepared By: ______________________</div>
+            <div>Billing / Tally Checked By: ______________________</div>
+            <div>Receiver Sign: ______________________</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openJobCardModalWithData(card, isDraft) {
+      activeModalCard = card;
+      document.getElementById("modal-job-card-title").textContent =
+        (isDraft ? "Draft Job Card #" : "Job Card #") + card.voucherNo + " — " + card.partyName;
+      const html = buildJobCardHTML(card, isDraft);
+      document.getElementById("job-card-modal-body").innerHTML = html;
+      document.getElementById("job-card-print-sheet").innerHTML = html;
+      document.getElementById("job-card-modal").classList.remove("hidden");
+    }
+
+    window.openDraftJobCardModal = function () {
+      const draft = computeDraftDispatchObject();
+      openJobCardModalWithData(draft, true);
+    };
+
+    window.openJobCardById = function (id) {
+      const found = state.dispatches.find((d) => d.id === id);
+      if (!found) {
+        showToast("Job Card not found.", true);
+        return;
+      }
+      openJobCardModalWithData(found, false);
+    };
+
+    window.closeJobCardModal = function () {
+      document.getElementById("job-card-modal").classList.add("hidden");
+    };
+
+    window.printJobCardFromModal = function () {
+      if (!activeModalCard) return;
+      document.body.classList.add("printing-job-card");
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove("printing-job-card");
+      }, 400);
+    };
+
+    window.openStandaloneJobCardWindow = function () {
+      if (!activeModalCard) return;
+      const win = window.open("", "_blank", "width=900,height=750");
+      if (!win) {
+        showToast("Popup blocked — use the 'Print Job Card' button or allow popups.", true);
+        return;
+      }
+      const html = buildJobCardHTML(activeModalCard, false);
+      win.document.write(`<!DOCTYPE html><html><head><title>Job Card #${escapeHtml(activeModalCard.voucherNo)}</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="p-6 bg-white">${html}<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>`);
+      win.document.close();
+    };
+
+    // Tab 2: Per-Plate & Channel Profit Ledger
+    window.setProfitView = function (mode) {
+      profitViewMode = mode;
+      const perBtn = document.getElementById("pview-PER_PLATE");
+      const vchBtn = document.getElementById("pview-VOUCHER");
+      const perWrap = document.getElementById("view-per-plate");
+      const vchWrap = document.getElementById("view-voucher-summary");
+
+      if (mode === "PER_PLATE") {
+        perBtn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white";
+        vchBtn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        perWrap.classList.remove("hidden");
+        vchWrap.classList.add("hidden");
+      } else {
+        vchBtn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white";
+        perBtn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        vchWrap.classList.remove("hidden");
+        perWrap.classList.add("hidden");
+      }
+    };
+
+    window.renderProfitLedger = function () {
+      const chFilter = document.getElementById("filter-channel").value;
+      const grFilter = document.getElementById("filter-grade").value;
+      const search = (document.getElementById("filter-search").value || "").trim().toLowerCase();
+
+      const filteredDispatches = state.dispatches.filter((d) => {
+        if (chFilter !== "ALL" && d.channel !== chFilter) return false;
+        if (grFilter !== "ALL" && d.grade !== grFilter) return false;
+        if (search) {
+          const hay = [
+            d.voucherNo,
+            d.partyName,
+            d.grade,
+            ...(d.lines || []).map((l) => l.jobName)
+          ].join(" ").toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      const perPlateBody = document.getElementById("per-plate-tbody");
+      const perPlateFoot = document.getElementById("per-plate-tfoot");
+      let totalPlates = 0;
+      let totalArea = 0;
+      let totalRev = 0;
+      let totalCost = 0;
+      let totalProfit = 0;
+      const plateRowsHtml = [];
+
+      filteredDispatches.forEach((d) => {
+        const chBadge = d.channel === "GST"
+          ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">GST</span>`
+          : d.channel === "CASH"
+          ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10px]">CASH</span>`
+          : `<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-bold text-[10px]">INTERNAL</span>`;
+
+        (d.lines || []).forEach((l) => {
+          const qty = Number(l.qty || 1);
+          const lineArea = Number(l.areaPerPlate || 0) * qty;
+          const lineRev = Number(l.revPerPlate || 0) * qty;
+          const lineCost = Number(l.costPerPlate || 0) * qty;
+          const lineProf = Number(l.lineProfit !== undefined ? l.lineProfit : (l.profitPerPlate * qty));
+
+          totalPlates += qty;
+          totalArea += lineArea;
+          totalRev += lineRev;
+          totalCost += lineCost;
+          totalProfit += lineProf;
+
+          plateRowsHtml.push(`
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-2.5 px-3 whitespace-nowrap">
+                <div class="font-bold text-slate-900">${escapeHtml(d.date)}</div>
+                <button type="button" onclick="openJobCardById('${escapeHtml(d.id)}')" class="text-[11px] font-extrabold text-indigo-600 hover:underline">#${escapeHtml(d.voucherNo)}</button>
+              </td>
+              <td class="py-2.5 px-3">${chBadge}</td>
+              <td class="py-2.5 px-3">
+                <div class="font-bold text-slate-900">${escapeHtml(d.partyName)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(l.jobName)}</div>
+              </td>
+              <td class="py-2.5 px-3 font-bold text-slate-700 whitespace-nowrap">${escapeHtml(d.grade)} mm</td>
+              <td class="py-2.5 px-3 font-mono font-semibold whitespace-nowrap">${l.w} × ${l.h}</td>
+              <td class="py-2.5 px-2 text-center font-extrabold">${qty}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums">${formatNum(l.areaPerPlate, 2)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums">${formatINR(l.revPerPlate, 2)}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600 tabular-nums">${formatINR(l.costPerPlate, 2)}</td>
+              <td class="py-2.5 px-3 text-right font-extrabold ${l.profitPerPlate >= 0 ? "text-emerald-700" : "text-rose-600"} tabular-nums">${formatINR(l.profitPerPlate, 2)}</td>
+              <td class="py-2.5 px-3 text-right font-extrabold ${lineProf >= 0 ? "text-emerald-800" : "text-rose-700"} tabular-nums">${formatINR(lineProf, 2)}</td>
+            </tr>
+          `);
+        });
+      });
+
+      document.getElementById("per-plate-count-badge").textContent = totalPlates + (totalPlates === 1 ? " plate" : " plates");
+      perPlateBody.innerHTML = plateRowsHtml.length > 0
+        ? plateRowsHtml.join("")
+        : `<tr><td colspan="11" class="py-6 text-center text-slate-400">No plate lines match the current filter.</td></tr>`;
+
+      perPlateFoot.innerHTML = `
+        <tr>
+          <td colspan="5" class="py-2.5 px-3 text-right uppercase text-[11px] tracking-wider">Filtered Totals:</td>
+          <td class="py-2.5 px-2 text-center">${totalPlates}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums">${formatNum(totalArea, 2)} sq.cm</td>
+          <td class="py-2.5 px-3 text-right tabular-nums">${formatINR(totalRev, 2)}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums">${formatINR(totalCost, 2)}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums">—</td>
+          <td class="py-2.5 px-3 text-right text-emerald-800 tabular-nums">${formatINR(totalProfit, 2)}</td>
+        </tr>
+      `;
+
+      // Voucher Register Table
+      const vchBody = document.getElementById("voucher-tbody");
+      vchBody.innerHTML = filteredDispatches.length > 0 ? filteredDispatches.map((d) => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <div class="font-bold text-slate-900">${escapeHtml(d.date)}</div>
+            <div class="text-[11px] font-extrabold text-indigo-600">#${escapeHtml(d.voucherNo)}</div>
+          </td>
+          <td class="py-2.5 px-3 font-bold">${escapeHtml(d.channel)}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(d.partyName)}</td>
+          <td class="py-2.5 px-3 font-semibold">${escapeHtml(d.grade)} mm</td>
+          <td class="py-2.5 px-3 text-right tabular-nums">${formatNum(d.netAreaSqCm, 2)}</td>
+          <td class="py-2.5 px-3 text-right font-bold tabular-nums">${formatINR(d.taxableAmount, 2)}</td>
+          <td class="py-2.5 px-3 text-right font-bold tabular-nums">${formatINR(d.grossTotal, 2)}</td>
+          <td class="py-2.5 px-3 text-right text-slate-600 tabular-nums">${formatINR(d.totalDirectCost, 2)}</td>
+          <td class="py-2.5 px-3 text-right font-extrabold ${d.netProfit >= 0 ? "text-emerald-700" : "text-rose-600"} tabular-nums">${formatINR(d.netProfit, 2)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+            <button type="button" onclick="openJobCardById('${escapeHtml(d.id)}')" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold">Job Card</button>
+            <button type="button" onclick="deleteDispatch('${escapeHtml(d.id)}')" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">Del</button>
+          </td>
+        </tr>
+      `).join("") : `<tr><td colspan="10" class="py-6 text-center text-slate-400">No vouchers match the current filter.</td></tr>`;
+    };
+
+    window.printPerPlateBreakdown = function () {
+      const ch = document.getElementById("filter-channel").value;
+      const gr = document.getElementById("filter-grade").value;
+      document.getElementById("per-plate-print-meta").textContent =
+        `Cycle: ${state.cycleLabel} | Channel: ${ch} | Thickness: ${gr} | Printed: ${nowTimestampStr()}`;
+      document.body.classList.add("printing-per-plate");
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove("printing-per-plate");
+      }, 400);
+    };
+
+    window.deleteDispatch = async function (id) {
+      const idx = state.dispatches.findIndex((d) => d.id === id);
+      if (idx === -1) return;
+      const removed = state.dispatches[idx];
+      state.dispatches.splice(idx, 1);
+      const aud = addAuditEntry(`Deleted Job Card #${removed.voucherNo} (${removed.partyName}) and restored ${formatNum(removed.grossAreaSqCm, 2)} sq. cm stock.`);
+      saveLocalCache();
+      renderAll();
+      await deleteDispatchFromCloud(id, aud);
+      await pushToGoogleSheet(true);
+      showToast(`Deleted Job Card #${removed.voucherNo} and restored stock.`);
+    };
+
+    function renderAuditTrail() {
+      const list = document.getElementById("audit-trail-list");
+      if (!list) return;
+      list.innerHTML = (state.auditTrail || []).map((a) => `
+        <li class="flex items-start gap-2 border-b border-slate-100 pb-1">
+          <span class="font-mono text-[11px] text-slate-400 shrink-0">${escapeHtml(a.ts)}</span>
+          <span class="text-slate-700">${escapeHtml(a.msg)}</span>
+        </li>
+      `).join("");
+    }
+
+    // Tab 3: Inward Stock & Purchases
+    window.setInwardCategory = function (cat) {
+      inwardCategory = cat;
+      const btnP = document.getElementById("inw-cat-PLATE");
+      const btnS = document.getElementById("inw-cat-SOLVENT");
+      const boxP = document.getElementById("inw-plate-fields");
+      const boxS = document.getElementById("inw-solvent-fields");
+
+      if (cat === "PLATE") {
+        btnP.className = "py-2 px-3 rounded-xl font-extrabold border-2 border-slate-900 bg-slate-900 text-white";
+        btnS.className = "py-2 px-3 rounded-xl font-extrabold border border-slate-300 bg-white text-slate-700";
+        boxP.classList.remove("hidden");
+        boxS.classList.add("hidden");
+      } else {
+        btnS.className = "py-2 px-3 rounded-xl font-extrabold border-2 border-slate-900 bg-slate-900 text-white";
+        btnP.className = "py-2 px-3 rounded-xl font-extrabold border border-slate-300 bg-white text-slate-700";
+        boxS.classList.remove("hidden");
+        boxP.classList.add("hidden");
+      }
+    };
+
+    document.getElementById("inward-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const date = document.getElementById("inw-date").value || new Date().toISOString().slice(0, 10);
+      const invoiceNo = (document.getElementById("inw-invno").value || "").trim();
+      const supplier = (document.getElementById("inw-supplier").value || "").trim();
+
+      let item = null;
+      if (inwardCategory === "PLATE") {
+        const grade = document.getElementById("inw-grade").value;
+        const wMm = Math.max(1, Number(document.getElementById("inw-w-mm").value || 0));
+        const lMm = Math.max(1, Number(document.getElementById("inw-l-mm").value || 0));
+        const sheets = Math.max(1, Number(document.getElementById("inw-sheets").value || 0));
+        const sheetRate = Math.max(0, Number(document.getElementById("inw-sheet-rate").value || 0));
+        const freight = Math.max(0, Number(document.getElementById("inw-freight").value || 0));
+
+        const totalSqCm = ((wMm * lMm) / 100.0) * sheets;
+        const baseAmount = sheets * sheetRate;
+        const netAmount = baseAmount + freight;
+
+        item = {
+          id: "INW-" + Date.now(),
+          createdAt: Date.now(),
+          invoiceNo,
+          date,
+          supplier,
+          category: "PLATE",
+          grade,
+          gradeLabel: GRADE_META[grade] ? GRADE_META[grade].label : grade + " Thickness",
+          widthMm: wMm,
+          lengthMm: lMm,
+          openingSheets: sheets,
+          openingQty: Number(totalSqCm.toFixed(2)),
+          unit: "sq. cm",
+          baseAmount: Number(baseAmount.toFixed(2)),
+          allocatedFreight: Number(freight.toFixed(2)),
+          ratePerUnitEx: netAmount / totalSqCm,
+          netAmount: Number(netAmount.toFixed(2))
+        };
+      } else {
+        const ltr = Math.max(1, Number(document.getElementById("inw-ltr").value || 0));
+        const ltrRate = Math.max(0, Number(document.getElementById("inw-ltr-rate").value || 0));
+        const recycle = Math.min(95, Math.max(0, Number(document.getElementById("inw-recycle").value || 80)));
+        const netAmount = ltr * ltrRate;
+
+        item = {
+          id: "INW-" + Date.now(),
+          createdAt: Date.now(),
+          invoiceNo,
+          date,
+          supplier,
+          category: "SOLVENT",
+          grade: "SOLVENT",
+          gradeLabel: `Photopolysol Green (${ltr} Ltr @ ${recycle}% Recycled)`,
+          openingQty: ltr,
+          unit: "Ltr",
+          ratePerUnitEx: ltrRate,
+          recyclingPct: recycle,
+          netAmount: Number(netAmount.toFixed(2))
+        };
+      }
+
+      state.inwards.unshift(item);
+      const aud = addAuditEntry(`Added Inward Inv #${invoiceNo} from ${supplier}: ${item.gradeLabel} (${formatINR(item.netAmount, 2)}).`);
+      saveLocalCache();
+      renderAll();
+      await syncInwardToCloud(item, aud);
+      await pushToGoogleSheet(true);
+      showToast(`Added Inward Invoice #${invoiceNo} to live stock!`);
+    });
+
+    function renderInwardTable() {
+      const tbody = document.getElementById("inward-tbody");
+      if (!tbody) return;
+      tbody.innerHTML = state.inwards.map((i) => {
+        const qtyLabel = i.category === "PLATE"
+          ? `${i.openingSheets} sheets (${formatNum(i.openingQty, 1)} sq.cm)`
+          : `${formatNum(i.openingQty, 1)} Ltr`;
+        const rateLabel = i.category === "PLATE"
+          ? `₹${Number(i.ratePerUnitEx || 0).toFixed(4)}/sq.cm`
+          : `₹${Number(i.ratePerUnitEx || 0).toFixed(2)}/Ltr`;
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="font-bold text-slate-900">${escapeHtml(i.date)}</div>
+              <div class="text-[11px] font-semibold text-slate-500">#${escapeHtml(i.invoiceNo)}</div>
+            </td>
+            <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(i.supplier)}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900">${escapeHtml(i.gradeLabel)}</div>
+              ${i.widthMm ? `<div class="text-[11px] text-slate-500">${i.widthMm} × ${i.lengthMm} mm</div>` : ""}
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold tabular-nums">${qtyLabel}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums">${rateLabel}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-slate-900 tabular-nums">${formatINR(i.netAmount, 2)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Tab 4: 1-Time Monthly Physical Stock Check & Reset
+    window.populateMonthlyCheckDefaults = function () {
+      const m = computeInventoryAndMetrics();
+      [["114", "1.14"], ["170", "1.70"], ["284", "2.84"], ["470", "4.70"]].forEach(([code, gKey]) => {
+        const s = m.stock[gKey];
+        const expEl = document.getElementById("chk-exp-" + code);
+        const shEl = document.getElementById("chk-sheets-" + code);
+        const offEl = document.getElementById("chk-offcut-" + code);
+        if (expEl) expEl.textContent = `${formatNum(s.remSqCm, 1)} sq. cm (${formatNum(s.remSheets, 2)} sh)`;
+        if (shEl && shEl.value === "") {
+          const fullSh = Math.floor(s.remSheets);
+          const remOff = Math.max(0, s.remSqCm - (fullSh * GRADE_META[gKey].areaPerSheet));
+          shEl.value = String(fullSh);
+          offEl.value = remOff.toFixed(1);
+        }
+      });
+
+      const expSol = document.getElementById("chk-exp-sol");
+      const drEl = document.getElementById("chk-sol-drums");
+      const opEl = document.getElementById("chk-sol-open");
+      if (expSol) expSol.textContent = `${formatNum(m.sol.remLtr, 2)} Ltr`;
+      if (drEl && drEl.value === "") {
+        const fullDr = Math.floor(m.sol.remLtr / 200);
+        const openLtr = Math.max(0, m.sol.remLtr - (fullDr * 200));
+        drEl.value = String(fullDr);
+        opEl.value = openLtr.toFixed(2);
+      }
+      previewMonthlyVariance();
+    };
+
+    window.previewMonthlyVariance = function () {
+      const m = computeInventoryAndMetrics();
+      [["114", "1.14"], ["170", "1.70"], ["284", "2.84"], ["470", "4.70"]].forEach(([code, gKey]) => {
+        const sh = Number(document.getElementById("chk-sheets-" + code).value || 0);
+        const off = Number(document.getElementById("chk-offcut-" + code).value || 0);
+        const phys = (sh * GRADE_META[gKey].areaPerSheet) + off;
+        const diff = phys - m.stock[gKey].remSqCm;
+        const el = document.getElementById("chk-var-" + code);
+        if (el) {
+          el.textContent = `Variance: ${diff >= 0 ? "+" : ""}${formatNum(diff, 1)} sq. cm`;
+          el.className = "text-[11px] font-bold pt-1 border-t " + (Math.abs(diff) < 1 ? "text-slate-700" : diff < 0 ? "text-rose-700" : "text-emerald-700");
+        }
+      });
+
+      const dr = Number(document.getElementById("chk-sol-drums").value || 0);
+      const op = Number(document.getElementById("chk-sol-open").value || 0);
+      const physSol = (dr * 200) + op;
+      const diffSol = physSol - m.sol.remLtr;
+      const elSol = document.getElementById("chk-var-sol");
+      if (elSol) {
+        elSol.textContent = `Variance: ${diffSol >= 0 ? "+" : ""}${formatNum(diffSol, 2)} Ltr`;
+      }
+    };
+
+    document.getElementById("monthly-reset-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const m = computeInventoryAndMetrics();
+      const nextMonth = (document.getElementById("chk-next-month").value || "").trim() || "Next Cycle";
+      const nextDate = document.getElementById("chk-next-date").value || new Date().toISOString().slice(0, 10);
+      const supervisor = (document.getElementById("chk-supervisor").value || "").trim() || "Supervisor";
+
+      let totalVarSqCm = 0;
+      const newInwards = [];
+
+      [["114", "1.14"], ["170", "1.70"], ["284", "2.84"], ["470", "4.70"]].forEach(([code, gKey]) => {
+        const sh = Math.max(0, Number(document.getElementById("chk-sheets-" + code).value || 0));
+        const off = Math.max(0, Number(document.getElementById("chk-offcut-" + code).value || 0));
+        const physSqCm = (sh * GRADE_META[gKey].areaPerSheet) + off;
+        totalVarSqCm += (physSqCm - m.stock[gKey].remSqCm);
+
+        if (physSqCm > 0) {
+          const rate = m.stock[gKey].ratePerSqCm;
+          newInwards.push({
+            id: "OPEN-" + gKey + "-" + Date.now(),
+            createdAt: Date.now(),
+            invoiceNo: "OPENING-BAL",
+            date: new Date().toISOString().slice(0, 10),
+            supplier: "Opening Stock (" + state.cycleLabel + " Check)",
+            category: "PLATE",
+            grade: gKey,
+            gradeLabel: GRADE_META[gKey].label,
+            widthMm: GRADE_META[gKey].wMm,
+            lengthMm: GRADE_META[gKey].lMm,
+            openingSheets: Number((physSqCm / GRADE_META[gKey].areaPerSheet).toFixed(2)),
+            openingQty: Number(physSqCm.toFixed(2)),
+            unit: "sq. cm",
+            baseAmount: Number((physSqCm * rate).toFixed(2)),
+            allocatedFreight: 0,
+            ratePerUnitEx: rate,
+            netAmount: Number((physSqCm * rate).toFixed(2))
+          });
+        }
+      });
+
+      const dr = Math.max(0, Number(document.getElementById("chk-sol-drums").value || 0));
+      const op = Math.max(0, Number(document.getElementById("chk-sol-open").value || 0));
+      const physSol = (dr * 200) + op;
+      const varSol = physSol - m.sol.remLtr;
+
+      if (physSol > 0) {
+        newInwards.push({
+          id: "OPEN-SOL-" + Date.now(),
+          createdAt: Date.now(),
+          invoiceNo: "OPENING-SOL",
+          date: new Date().toISOString().slice(0, 10),
+          supplier: "Opening Solvent (" + state.cycleLabel + " Check)",
+          category: "SOLVENT",
+          grade: "SOLVENT",
+          gradeLabel: `Photopolysol Green A (${m.sol.recyclingPct}% Recycled)`,
+          openingQty: Number(physSol.toFixed(2)),
+          unit: "Ltr",
+          ratePerUnitEx: m.sol.ratePerLtr,
+          recyclingPct: m.sol.recyclingPct,
+          netAmount: Number((physSol * m.sol.ratePerLtr).toFixed(2))
+        });
+      }
+
+      const archiveRecord = {
+        id: "ARC-" + Date.now(),
+        createdAt: Date.now(),
+        period: state.cycleLabel,
+        checkedOn: new Date().toISOString().slice(0, 10),
+        gstSales: Number(m.gstSales.toFixed(2)),
+        cashSales: Number(m.cashSales.toFixed(2)),
+        internalCost: Number(m.internalCost.toFixed(2)),
+        netProfit: Number(m.netProfit.toFixed(2)),
+        varianceSummary: `${totalVarSqCm >= 0 ? "+" : ""}${formatNum(totalVarSqCm, 1)} sq.cm | ${varSol >= 0 ? "+" : ""}${formatNum(varSol, 2)} Ltr`,
+        verifiedBy: supervisor
+      };
+
+      state.archives.unshift(archiveRecord);
+      state.cycleLabel = nextMonth;
+      state.nextCheckDate = nextDate;
+      state.inwards = newInwards;
+      state.dispatches = [];
+      addAuditEntry(`Closed ${archiveRecord.period} physical check (${archiveRecord.varianceSummary}) and reset opening balances for ${nextMonth}.`);
+
+      saveLocalCache();
+      renderAll();
+      await syncFullStateToCloud();
+      await pushToGoogleSheet(true);
+      showToast(`Locked ${archiveRecord.period} & reset opening stock for ${nextMonth}!`);
+    });
+
+    function renderArchivesTable() {
+      const tbody = document.getElementById("archives-tbody");
+      if (!tbody) return;
+      if (!state.archives || state.archives.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">No closed months archived yet. Complete your 1-time check at month-end.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.archives.map((a) => `
+        <tr>
+          <td class="py-2.5 px-3 font-extrabold text-slate-900">${escapeHtml(a.period)}</td>
+          <td class="py-2.5 px-3">${escapeHtml(a.checkedOn)}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums">${formatINR(a.gstSales, 0)}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums">${formatINR(a.cashSales, 0)}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums">${formatINR(a.internalCost, 0)}</td>
+          <td class="py-2.5 px-3 text-right font-extrabold text-emerald-700 tabular-nums">${formatINR(a.netProfit, 0)}</td>
+          <td class="py-2.5 px-3 text-right font-semibold">${escapeHtml(a.varianceSummary)}</td>
+          <td class="py-2.5 px-3 font-bold">${escapeHtml(a.verifiedBy)}</td>
+        </tr>
+      `).join("");
+    }
+
+    window.confirmResetBaseline = async function () {
+      state = createInitialDecemberState();
+      saveLocalCache();
+      renderAll();
+      await syncFullStateToCloud();
+      await pushToGoogleSheet(true);
+      showToast("Reset to verified December 2026 baseline (All 4 thicknesses + Voucher #1115).");
+    };
+
+    // CSV & JSON Backup / Restore
+    window.exportAllCSV = function () {
+      const rows = [
+        ["Date", "JobCard_Voucher", "Channel", "Party", "Thickness", "Job_Name", "Width_cm", "Height_cm", "Qty", "Area_Per_Plate_sqcm", "Rev_Per_Plate", "Cost_Per_Plate", "Profit_Per_Plate", "Line_Profit"]
+      ];
+      state.dispatches.forEach((d) => {
+        (d.lines || []).forEach((l) => {
+          rows.push([
+            d.date,
+            d.voucherNo,
+            d.channel,
+            `"${String(d.partyName || "").replace(/"/g, '""')}"`,
+            d.grade,
+            `"${String(l.jobName || "").replace(/"/g, '""')}"`,
+            l.w,
+            l.h,
+            l.qty,
+            l.areaPerPlate,
+            l.revPerPlate,
+            l.costPerPlate,
+            l.profitPerPlate,
+            l.lineProfit
+          ]);
+        });
+      });
+      const csv = rows.map((r) => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Avighna_PerPlate_Profit_${state.cycleLabel.replace(/\s+/g, "_")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported Per-Plate Profit CSV!");
+    };
+
+    window.backupJSON = function () {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Avighna_Flexo_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded full JSON backup!");
+    };
+
+    window.restoreJSON = function (event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !Array.isArray(parsed.inwards) || !Array.isArray(parsed.dispatches)) {
+            showToast("Invalid backup file structure.", true);
+            return;
+          }
+          state = parsed;
+          addAuditEntry("Restored full state from JSON backup file.");
+          saveLocalCache();
+          renderAll();
+          await syncFullStateToCloud();
+          await pushToGoogleSheet(true);
+          showToast("Backup restored & synced!");
+        } catch (err) {
+          showToast("Failed to parse JSON backup: " + err.message, true);
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    // =========================================================================
+    // 2-WAY GOOGLE SHEETS LIVE SYNC ENGINE
+    // =========================================================================
+    function buildGoogleSheetTables() {
+      const m = computeInventoryAndMetrics();
+      const summaryRows = [
+        ["Cycle", "Material / Metric", "Code / Spec", "Remaining Qty", "Unit", "Sheets / Drums", "Landed Value (INR)"],
+        [state.cycleLabel, "1.14 Thickness Plate", "DSP114 (1524x1067 mm)", Number(m.stock["1.14"].remSqCm.toFixed(2)), "sq. cm", Number(m.stock["1.14"].remSheets.toFixed(2)), Number(m.stock["1.14"].remVal.toFixed(2))],
+        [state.cycleLabel, "1.70 Thickness Plate", "DSP170 (1524x1067 mm)", Number(m.stock["1.70"].remSqCm.toFixed(2)), "sq. cm", Number(m.stock["1.70"].remSheets.toFixed(2)), Number(m.stock["1.70"].remVal.toFixed(2))],
+        [state.cycleLabel, "2.84 Thickness Plate", "DR284M-II (2032x1270 mm)", Number(m.stock["2.84"].remSqCm.toFixed(2)), "sq. cm", Number(m.stock["2.84"].remSheets.toFixed(2)), Number(m.stock["2.84"].remVal.toFixed(2))],
+        [state.cycleLabel, "4.70 Thickness Plate", "DR470LD (900x1200 mm)", Number(m.stock["4.70"].remSqCm.toFixed(2)), "sq. cm", Number(m.stock["4.70"].remSheets.toFixed(2)), Number(m.stock["4.70"].remVal.toFixed(2))],
+        [state.cycleLabel, "Photopolysol Green A", "80% Recycled Solvent", Number(m.sol.remLtr.toFixed(2)), "Ltr", Number(m.sol.remDrums.toFixed(2)), Number(m.sol.remVal.toFixed(2))],
+        [state.cycleLabel, "MTD GST Billed Sales (Ex-GST)", "Tally Channel", Number(m.gstSales.toFixed(2)), "INR", "", ""],
+        [state.cycleLabel, "MTD Cash / Memo Sales", "Cash Channel", Number(m.cashSales.toFixed(2)), "INR", "", ""],
+        [state.cycleLabel, "MTD Internal Press Cost", "Prahaar Packaging LLP", Number(m.internalCost.toFixed(2)), "INR", "", ""],
+        [state.cycleLabel, "MTD Net Profit (Ex-GST)", "Combined Margin", Number(m.netProfit.toFixed(2)), "INR", "", ""]
+      ];
+
+      const jobCardRows = [
+        ["Date", "Job Card / Vch #", "Channel", "Party Name", "Thickness", "Plates", "Billed CM", "Stock Deducted CM", "Solvent (Ltr)", "Taxable (INR)", "CGST", "SGST", "IGST", "Gross Total", "Direct Cost", "Net Profit", "Operator"]
+      ];
+      state.dispatches.forEach((d) => {
+        jobCardRows.push([
+          d.date,
+          d.voucherNo,
+          d.channel,
+          d.partyName,
+          d.grade,
+          d.totalPlateCount,
+          d.netAreaSqCm,
+          d.grossAreaSqCm,
+          d.solventUsedLtr,
+          d.taxableAmount,
+          d.cgstAmount || 0,
+          d.sgstAmount || 0,
+          d.igstAmount || 0,
+          d.grossTotal,
+          d.totalDirectCost,
+          d.netProfit,
+          d.operator || ""
+        ]);
+      });
+
+      const perPlateRows = [
+        ["Date", "Job Card #", "Channel", "Party Name", "Job / Artwork Name", "Thickness", "Width (cm)", "Height (cm)", "Qty", "Area/Plate (sq.cm)", "Rev/Plate (INR)", "Cost/Plate (INR)", "Profit/Plate (INR)", "Total Line Profit (INR)"]
+      ];
+      state.dispatches.forEach((d) => {
+        (d.lines || []).forEach((l) => {
+          perPlateRows.push([
+            d.date,
+            d.voucherNo,
+            d.channel,
+            d.partyName,
+            l.jobName,
+            d.grade,
+            l.w,
+            l.h,
+            l.qty,
+            l.areaPerPlate,
+            l.revPerPlate,
+            l.costPerPlate,
+            l.profitPerPlate,
+            l.lineProfit
+          ]);
+        });
+      });
+
+      const inwardRows = [
+        ["Date", "Invoice #", "Supplier", "Category", "Grade / Item", "Opening Qty", "Unit", "Landed Rate", "Net Amount (INR)"]
+      ];
+      state.inwards.forEach((i) => {
+        inwardRows.push([
+          i.date,
+          i.invoiceNo,
+          i.supplier,
+          i.category,
+          i.gradeLabel,
+          i.openingQty,
+          i.unit,
+          Number((i.ratePerUnitEx || 0).toFixed(4)),
+          i.netAmount
+        ]);
+      });
+
+      const archiveRows = [
+        ["Closed Period", "Checked On", "GST Sales", "Cash Sales", "Internal Cost", "Net Profit", "Variance Summary", "Verified By"]
+      ];
+      state.archives.forEach((a) => {
+        archiveRows.push([a.period, a.checkedOn, a.gstSales, a.cashSales, a.internalCost, a.netProfit, a.varianceSummary, a.verifiedBy]);
+      });
+
+      return {
+        summaryRows,
+        jobCardRows,
+        perPlateRows,
+        inwardRows,
+        archiveRows,
+        state: {
+          ...state,
+          _updatedAt: lastStateUpdatedAt
+        }
+      };
+    }
+
+    async function pushToGoogleSheet(silent = true) {
+      if (!googleSheetConfig.webAppUrl) return;
+      try {
+        const payload = buildGoogleSheetTables();
+        const res = await fetch(googleSheetConfig.webAppUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          googleSheetConfig.lastSyncedAt = Date.now();
+          updateGoogleSheetUI();
+          if (!silent) showToast("Pushed live stock & profit data to Google Sheet!");
+        } else if (!silent) {
+          showToast("Google Sheet warning: " + (json.message || "Unknown response"), true);
+        }
+      } catch (err) {
+        if (!silent) showToast("Google Sheet sync error: " + err.message, true);
+      }
+    }
+
+    window.pullFromGoogleSheet = async function (silent = false) {
+      if (!googleSheetConfig.webAppUrl) {
+        if (!silent) showToast("Paste your Google Apps Script Web App URL first.", true);
+        return;
+      }
+      try {
+        const res = await fetch(googleSheetConfig.webAppUrl, { method: "GET" });
+        const json = await res.json();
+        if (json.status === "ok" && json.payload) {
+          const remote = json.payload;
+          const remoteUpdated = Number(remote._updatedAt || 0);
+          if (!silent || remoteUpdated > lastStateUpdatedAt) {
+            if (Array.isArray(remote.inwards) && Array.isArray(remote.dispatches)) {
+              state = remote;
+              lastStateUpdatedAt = remoteUpdated || Date.now();
+              saveLocalCache();
+              renderAll();
+              if (!silent) showToast("Pulled latest data from Google Sheet!");
+            }
+          }
+          googleSheetConfig.lastSyncedAt = Date.now();
+          updateGoogleSheetUI();
+        } else if (json.status === "empty") {
+          await pushToGoogleSheet(false);
+        }
+      } catch (err) {
+        if (!silent) showToast("Error pulling from Google Sheet: " + err.message, true);
+      }
+    };
+
+    function startGoogleSheetAutoSync() {
+      if (gsheetPollTimer) clearInterval(gsheetPollTimer);
+      if (!googleSheetConfig.webAppUrl) return;
+      gsheetPollTimer = setInterval(() => {
+        pullFromGoogleSheet(true);
+      }, 12000);
+    }
+
+    function updateGoogleSheetUI() {
+      const badgeText = document.getElementById("gsheet-badge-text");
+      const openLink = document.getElementById("open-gsheet-link");
+      const pill = document.getElementById("modal-gsheet-pill");
+      const discBtn = document.getElementById("btn-disconnect-gsheet");
+      const webInput = document.getElementById("gsheet-webapp-input");
+      const viewInput = document.getElementById("gsheet-viewurl-input");
+
+      if (webInput && !webInput.value) webInput.value = googleSheetConfig.webAppUrl || "";
+      if (viewInput && !viewInput.value) viewInput.value = googleSheetConfig.sheetUrl || "";
+
+      if (googleSheetConfig.webAppUrl) {
+        const tsLabel = googleSheetConfig.lastSyncedAt ? " (" + timeOnlyStr(googleSheetConfig.lastSyncedAt) + ")" : "";
+        if (badgeText) badgeText.textContent = "Google Sheet Live" + tsLabel;
+        if (pill) {
+          pill.textContent = "Connected • Auto-Syncing";
+          pill.className = "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-600 text-white";
+        }
+        if (discBtn) discBtn.classList.remove("hidden");
+        if (openLink) {
+          if (googleSheetConfig.sheetUrl) {
+            openLink.href = googleSheetConfig.sheetUrl;
+            openLink.classList.remove("hidden");
+          } else {
+            openLink.classList.add("hidden");
+          }
+        }
+      } else {
+        if (badgeText) badgeText.textContent = "Connect Google Sheet";
+        if (pill) {
+          pill.textContent = "Not Connected";
+          pill.className = "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-white text-slate-700 border border-emerald-300";
+        }
+        if (discBtn) discBtn.classList.add("hidden");
+        if (openLink) openLink.classList.add("hidden");
+      }
+    }
+
+    function syncHashParams() {
+      try {
+        if (googleSheetConfig.webAppUrl) {
+          const params = new URLSearchParams();
+          params.set("gsheet", googleSheetConfig.webAppUrl);
+          if (googleSheetConfig.sheetUrl) params.set("sheet", googleSheetConfig.sheetUrl);
+          window.location.hash = params.toString();
+        }
+      } catch (e) {}
+    }
+
+    function loadHashParams() {
+      try {
+        const hash = (window.location.hash || "").replace(/^#/, "");
+        if (!hash) return;
+        const params = new URLSearchParams(hash);
+        const gs = params.get("gsheet");
+        const sh = params.get("sheet");
+        if (gs && gs.startsWith("https://")) {
+          googleSheetConfig.webAppUrl = gs;
+          safeStore.set("avighna_gsheet_disconnected", "0");
+          safeStore.set("avighna_gsheet_webapp", gs);
+        }
+        if (sh && sh.startsWith("https://")) {
+          googleSheetConfig.sheetUrl = sh;
+          safeStore.set("avighna_gsheet_view", sh);
+        }
+      } catch (e) {}
+    }
+
+    window.saveAndConnectGoogleSheet = async function () {
+      const webAppUrl = (document.getElementById("gsheet-webapp-input").value || "").trim();
+      const sheetUrl = (document.getElementById("gsheet-viewurl-input").value || "").trim();
+      if (!webAppUrl || !webAppUrl.startsWith("https://")) {
+        showToast("Please paste a valid https://script.google.com/.../exec URL.", true);
+        return;
+      }
+      googleSheetConfig.webAppUrl = webAppUrl;
+      googleSheetConfig.sheetUrl = sheetUrl;
+      safeStore.set("avighna_gsheet_disconnected", "0");
+      safeStore.set("avighna_gsheet_webapp", webAppUrl);
+      safeStore.set("avighna_gsheet_view", sheetUrl);
+      syncHashParams();
+      updateGoogleSheetUI();
+      startGoogleSheetAutoSync();
+      await pushToGoogleSheet(false);
+    };
+
+    window.disconnectGoogleSheet = async function () {
+      googleSheetConfig = { webAppUrl: "", sheetUrl: "", lastSyncedAt: null };
+      safeStore.set("avighna_gsheet_disconnected", "1");
+      safeStore.set("avighna_gsheet_webapp", "");
+      safeStore.set("avighna_gsheet_view", "");
+      if (gsheetPollTimer) clearInterval(gsheetPollTimer);
+      updateGoogleSheetUI();
+      showToast("Disconnected Google Sheet sync.");
+    };
+
+    window.copyGoogleAppsScript = function () {
+      copyTextSafe(GOOGLE_APPS_SCRIPT_CODE, "Copied Google Apps Script! Paste it into Extensions -> Apps Script.");
+    };
+
+    window.copyShareableSheetLink = function () {
+      if (!googleSheetConfig.webAppUrl) {
+        showToast("Connect a Google Sheet URL first.", true);
+        return;
+      }
+      syncHashParams();
+      copyTextSafe(window.location.href, "Copied team auto-connect link!");
+    };
+
+    // =========================================================================
+    // REAL-TIME FIRESTORE CLOUD SYNC (WITH GRACEFUL LOCAL/GSHEET FALLBACK)
+    // =========================================================================
+    function setSyncBadge(mode, label) {
+      const dot = document.getElementById("sync-dot");
+      const ping = document.getElementById("sync-ping");
+      const text = document.getElementById("sync-text");
+      const timeEl = document.getElementById("sync-time");
+      const modalState = document.getElementById("modal-sync-state");
+      const modalLast = document.getElementById("modal-sync-last");
+
+      const nowStr = timeOnlyStr(Date.now());
+      if (text) text.textContent = label;
+      if (timeEl) timeEl.textContent = nowStr;
+      if (modalState) modalState.textContent = label;
+      if (modalLast) modalLast.textContent = nowTimestampStr();
+
+      if (mode === "LIVE") {
+        if (dot) dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400";
+        if (ping) ping.classList.remove("hidden");
+      } else {
+        if (dot) dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-400";
+        if (ping) ping.classList.add("hidden");
+      }
+    }
+
+    function getPublicBaseCol(colName) {
+      return collection(db, "artifacts", appId, "public", "data", colName);
+    }
+
+    function getMetaDocRef() {
+      return doc(db, "artifacts", appId, "public", "data", "flexo_meta", "active_cycle");
+    }
+
+    async function syncFullStateToCloud() {
+      if (!db || !currentUser) return;
+      try {
+        await setDoc(getMetaDocRef(), {
+          cycleLabel: state.cycleLabel,
+          cycleStart: state.cycleStart,
+          nextCheckDate: state.nextCheckDate,
+          updatedAt: Date.now()
+        });
+        for (const item of state.inwards) {
+          await setDoc(doc(getPublicBaseCol("flexo_inwards"), item.id), item);
+        }
+        for (const disp of state.dispatches) {
+          await setDoc(doc(getPublicBaseCol("flexo_dispatches"), disp.id), disp);
+        }
+        for (const arc of state.archives) {
+          await setDoc(doc(getPublicBaseCol("flexo_archives"), arc.id), arc);
+        }
+        setSyncBadge("LIVE", "Live Sync ON");
+      } catch (e) {}
+    }
+
+    async function syncDispatchToCloud(disp, aud) {
+      if (!db || !currentUser) return;
+      try {
+        await setDoc(doc(getPublicBaseCol("flexo_dispatches"), disp.id), disp);
+        if (aud) await setDoc(doc(getPublicBaseCol("flexo_audit"), aud.id), aud);
+        setSyncBadge("LIVE", "Live Sync ON");
+      } catch (e) {}
+    }
+
+    async function deleteDispatchFromCloud(id, aud) {
+      if (!db || !currentUser) return;
+      try {
+        await deleteDoc(doc(getPublicBaseCol("flexo_dispatches"), id));
+        if (aud) await setDoc(doc(getPublicBaseCol("flexo_audit"), aud.id), aud);
+        setSyncBadge("LIVE", "Live Sync ON");
+      } catch (e) {}
+    }
+
+    async function syncInwardToCloud(item, aud) {
+      if (!db || !currentUser) return;
+      try {
+        await setDoc(doc(getPublicBaseCol("flexo_inwards"), item.id), item);
+        if (aud) await setDoc(doc(getPublicBaseCol("flexo_audit"), aud.id), aud);
+        setSyncBadge("LIVE", "Live Sync ON");
+      } catch (e) {}
+    }
+
+    function attachRealtimeListeners() {
+      unsubscribeListeners.forEach((u) => {
+        try { u(); } catch (e) {}
+      });
+      unsubscribeListeners = [];
+
+      const uMeta = onSnapshot(getMetaDocRef(), (snap) => {
+        if (snap.exists()) {
+          const d = snap.data();
+          if (d.cycleLabel) state.cycleLabel = d.cycleLabel;
+          if (d.nextCheckDate) state.nextCheckDate = d.nextCheckDate;
+          saveLocalCache();
+          renderAll();
+          setSyncBadge("LIVE", "Live Sync ON");
+        }
+      });
+
+      const uInw = onSnapshot(getPublicBaseCol("flexo_inwards"), (snap) => {
+        if (!snap.empty) {
+          const list = [];
+          snap.forEach((docSnap) => list.push(docSnap.data()));
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          state.inwards = list;
+          saveLocalCache();
+          renderAll();
+          setSyncBadge("LIVE", "Live Sync ON");
+        }
+      });
+
+      const uDisp = onSnapshot(getPublicBaseCol("flexo_dispatches"), (snap) => {
+        const list = [];
+        snap.forEach((docSnap) => list.push(docSnap.data()));
+        if (list.length > 0) {
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          state.dispatches = list;
+          saveLocalCache();
+          renderAll();
+          setSyncBadge("LIVE", "Live Sync ON");
+        }
+      });
+
+      unsubscribeListeners.push(uMeta, uInw, uDisp);
+    }
+
+    async function initCloudSync(customCfg = null) {
+      let cfg = customCfg;
+      if (!cfg) {
+        try {
+          if (typeof __firebase_config !== "undefined" && __firebase_config) {
+            cfg = typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+          } else {
+            const savedFb = safeStore.get("avighna_custom_firebase");
+            if (savedFb) cfg = JSON.parse(savedFb);
+          }
+        } catch (e) {}
+      }
+
+      if (!cfg || !cfg.apiKey) {
+        document.getElementById("custom-firebase-box").classList.remove("hidden");
+        setSyncBadge("LOCAL", googleSheetConfig.webAppUrl ? "Google Sheet Sync ON" : "Local Storage Active");
+        return;
+      }
+
+      try {
+        const fbApp = initializeApp(cfg, "avighna-" + Date.now());
+        const auth = getAuth(fbApp);
+        db = getFirestore(fbApp);
+
+        onAuthStateChanged(auth, async (user) => {
+          if (!user) return;
+          currentUser = user;
+          document.getElementById("modal-sync-uid").textContent = user.uid;
+          const existing = await getDoc(getMetaDocRef());
+          if (!existing.exists()) {
+            await syncFullStateToCloud();
+          }
+          attachRealtimeListeners();
+          setSyncBadge("LIVE", "Live Sync ON");
+        });
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        setSyncBadge("LOCAL", "Google Sheet + Local Sync");
+      }
+    }
+
+    window.connectCustomFirebase = async function () {
+      try {
+        const raw = (document.getElementById("custom-firebase-input").value || "").trim();
+        const parsed = JSON.parse(raw);
+        safeStore.set("avighna_custom_firebase", JSON.stringify(parsed));
+        await initCloudSync(parsed);
+        showToast("Connected custom Firebase Live Sync!");
+      } catch (e) {
+        showToast("Invalid Firebase JSON config: " + e.message, true);
+      }
+    };
+
+    window.toggleSyncModal = function () {
+      const modal = document.getElementById("sync-modal");
+      modal.classList.toggle("hidden");
+      updateGoogleSheetUI();
+    };
+
+    window.copySyncUserId = function () {
+      const uid = document.getElementById("modal-sync-uid").textContent;
+      copyTextSafe(uid, "Copied Session User ID!");
+    };
+
+    window.forceCloudRefresh = async function () {
+      if (db && currentUser) {
+        try {
+          const snap = await getDocs(getPublicBaseCol("flexo_dispatches"));
+          if (!snap.empty) {
+            const list = [];
+            snap.forEach((d) => list.push(d.data()));
+            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            state.dispatches = list;
+          }
+          setSyncBadge("LIVE", "Live Sync ON");
+        } catch (e) {}
+      }
+      if (googleSheetConfig.webAppUrl) {
+        await pullFromGoogleSheet(false);
+        await pushToGoogleSheet(true);
+      } else {
+        showToast("Refreshed local & cloud state.");
+      }
+      renderAll();
+    };
+
+    // Toast Notification Helpers
+    let toastTimer = null;
+    window.showToast = function (msg, isError = false) {
+      const el = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-msg");
+      if (!el || !msgEl) return;
+      msgEl.textContent = msg;
+      el.className = "fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold flex items-center gap-3 no-print " +
+        (isError ? "bg-rose-950 text-rose-100 border-rose-700" : "bg-slate-900 text-white border-slate-700");
+      el.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add("hidden");
+      }, 4500);
+    };
+
+    window.hideToast = function () {
+      const el = document.getElementById("toast");
+      if (el) el.classList.add("hidden");
+    };
+
+    // App Boot Sequence
+    function bootApp() {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("disp-date").value = today;
+      document.getElementById("inw-date").value = today;
+      document.getElementById("disp-voucher").value = "1116";
+      document.getElementById("gsheet-script-preview").textContent = GOOGLE_APPS_SCRIPT_CODE;
+
+      loadHashParams();
+      loadLocalCache();
+      renderAll();
+      updateGoogleSheetUI();
+
+      if (googleSheetConfig.webAppUrl) {
+        pullFromGoogleSheet(true);
+        startGoogleSheetAutoSync();
+      }
+      initCloudSync();
+    }
+
+    bootApp();
+  </script>
+</body>
+</html>
