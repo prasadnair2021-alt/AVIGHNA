@@ -2438,10 +2438,10 @@
             Connect Your Firebase Database (GitHub Pages / Standalone Hosting)
           </summary>
           <ol class="list-decimal list-inside space-y-1 text-[11px] text-amber-950 leading-relaxed pt-2">
-            <li>Open <strong>console.firebase.google.com</strong> &rarr; open your project (e.g. <code>prahar-erp</code>) &rarr; copy your Web App <code>firebaseConfig</code>.</li>
+            <li>Open <strong>console.firebase.google.com</strong> &rarr; open your project (<code>avighna-books-erp</code>) &rarr; copy your Web App <code>firebaseConfig</code>.</li>
             <li>Enable <strong>Authentication &rarr; Sign-in method &rarr; Anonymous</strong>.</li>
             <li>Create a <strong>Firestore Database</strong> and publish the Rules below in the <strong>Rules</strong> tab.</li>
-            <li>Paste <code>firebaseConfig</code> below to connect live, or set <code>DEFAULT_FIREBASE_CONFIG</code> inside <code>index.html</code> before committing to GitHub.</li>
+            <li>Paste <code>firebaseConfig</code> below to override, or keep <code>DEFAULT_FIREBASE_CONFIG</code> inside <code>index.html</code> for automatic connection on GitHub Pages.</li>
           </ol>
 
           <textarea id="custom-firebase-input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' class="w-full rounded-lg border border-amber-300 bg-white p-2.5 font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-amber-600"></textarea>
@@ -2517,8 +2517,16 @@
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Optional: Paste your permanent Firebase Web App config object here when hosting on GitHub Pages.
-    const DEFAULT_FIREBASE_CONFIG = null;
+    // Permanent Firebase Web App config for Avighna Books ERP (avighna-books-erp)
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAuDc62nLwN3a9SNmYrLUNcq2FAY-T7BNc",
+      authDomain: "avighna-books-erp.firebaseapp.com",
+      projectId: "avighna-books-erp",
+      storageBucket: "avighna-books-erp.firebasestorage.app",
+      messagingSenderId: "494332328078",
+      appId: "1:494332328078:web:49c334eb316154742371df",
+      measurementId: "G-3BNNTG6Y6E"
+    };
 
     const SESSION_STORAGE_KEY = "avighna_books_session_v1";
     const RAIL_STORAGE_KEY = "avighna_books_rail_v1";
@@ -7427,6 +7435,11 @@
         try { await initFirebaseConnection(bootConfig, false); } catch (err) {
           updateSyncStatusUI("Setup Firebase", false, true);
           console.error("Firebase auto-connect failed:", err);
+          if (err?.code === "auth/operation-not-allowed") {
+            showToast("Enable Authentication → Sign-in method → Anonymous in Firebase Console.", true);
+          } else if (err?.code === "auth/unauthorized-domain") {
+            showToast("Add this domain under Firebase Authentication → Settings → Authorized domains.", true);
+          }
         }
       } else {
         updateSyncStatusUI("Setup Firebase", false, false);
