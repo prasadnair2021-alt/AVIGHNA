@@ -744,17 +744,59 @@
             </div>
           </section>
 
-          <!-- VIEW: JOB CARD & DISPATCH (WITH PLATE SIZE USED / AUTO BILLING SIZE / 2-PARTY SHARED PLATE) -->
+         <!-- ================================================================= -->
+          <!-- VIEW: JOB CARD & DISPATCH (CREATE SALE — 1 TO 10 SHARED PARTIES)  -->
+          <!-- ================================================================= -->
           <section id="view-dispatch" class="hidden space-y-5">
             <div>
               <h1 class="text-lg sm:text-xl font-bold text-slate-900">New Flexo Plate Job Card</h1>
-              <p class="text-xs text-slate-500">Enter Plate Size Used — Billing Plate Size &amp; Wastage auto-calculate from Party 1 (and optional Party 2) cut lines on the same Job Card.</p>
+              <p class="text-xs text-slate-500">Enter Plate Size Used — Billing Plate Size &amp; Wastage auto-calculate from Party 1 (and optional Party 2, 3, 4, 5, 6, 7, 8, 9, 10) cut lines on the same Job Card.</p>
+            </div>
+
+            <!-- PLATE SIZE USED & AUTO BILLING SIZE BOX (ON TOP OF JOB CARD DETAILS — PARTY 1) -->
+            <div id="plate-size-box" class="p-4 sm:p-5 rounded-xl bg-blue-50/70 border border-blue-200 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-blue-950">Plate Size Used &amp; Auto Billing Size</span>
+                  <span id="plate-party-count-badge" class="px-2 py-0.5 rounded-full bg-white border border-blue-200 text-blue-800 text-[10px] font-bold tabular-nums">1 Party</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <select id="disp-party-count-sel" onchange="setSharedPartyCount(this.value)" title="Select total parties sharing this plate (1 to 10)" class="rounded-md border border-indigo-200 bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="1" selected>1 Party (Single)</option>
+                    <option value="2">2 Parties</option>
+                    <option value="3">3 Parties</option>
+                    <option value="4">4 Parties</option>
+                    <option value="5">5 Parties</option>
+                    <option value="6">6 Parties</option>
+                    <option value="7">7 Parties</option>
+                    <option value="8">8 Parties</option>
+                    <option value="9">9 Parties</option>
+                    <option value="10">10 Parties</option>
+                  </select>
+                  <button type="button" id="btn-add-party" onclick="addExtraParty()" class="px-2.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold transition">+ Add Party (2–10)</button>
+                  <button type="button" onclick="clearPlateBillingSize()" class="px-2.5 py-1.5 rounded-md bg-white hover:bg-slate-100 border border-blue-200 text-slate-600 text-[10.5px] font-bold transition">Clear</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="disp-plate-size" class="block text-[11px] font-semibold text-slate-700 mb-1">Plate Size Used (sq. cm)</label>
+                  <input type="number" step="0.01" min="0" id="disp-plate-size" oninput="recalcDispatchPreview()" placeholder="e.g. 7789.1" class="w-full rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label for="disp-billing-size-auto" class="block text-[11px] font-semibold text-slate-700 mb-1">Billing Plate Size (Auto — All Parties)</label>
+                  <input type="text" id="disp-billing-size-auto" readonly value="0.00 sq. cm" class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-extrabold text-slate-800 tabular-nums" />
+                </div>
+              </div>
+              <div id="plate-party-chips" class="hidden flex flex-wrap items-center gap-1.5"></div>
+              <div id="plate-waste-summary" class="text-[11px] text-slate-600">Enter <strong>Plate Size Used</strong> above — Billing Plate Size and exact wastage % auto-calculate from Party 1 (and optional Party 2, 3, 4, 5, 6, 7, 8, 9, 10) cut lines below on the same Job Card.</div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6">
+              <div id="party-card-1" class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100">
-                  <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700"><span class="w-2 h-2 rounded-full bg-blue-600"></span> Job Card Details (Party 1)</span>
+                  <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                    <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center">1</span> Job Card Details (Party 1)
+                  </span>
                   <div class="flex flex-wrap gap-1.5">
                     <button type="button" onclick="setPartyPreset('RISHI TECHTEX LTD - VAPI', 'GST')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Rishi Techtex</button>
                     <button type="button" onclick="setPartyPreset('PRAHAAR PACKAGING LLP (INTERNAL)', 'INTERNAL')" class="px-2.5 py-1 rounded-md bg-sky-50 hover:bg-sky-100 text-[11px] font-semibold text-sky-700 border border-sky-200">Prahaar Press</button>
@@ -766,27 +808,50 @@
                   <div>
                     <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Billing / Dispatch Channel *</label>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      <button type="button" id="ch-btn-GST" onclick="setChannel('GST')" class="ch-btn py-2.5 px-3 rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-900 text-left transition"><div class="text-xs font-bold">GST Billed (Tally)</div><div class="text-[11px] text-blue-700">Adds CGST/SGST or IGST</div></button>
-                      <button type="button" id="ch-btn-CASH" onclick="setChannel('CASH')" class="ch-btn py-2.5 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition"><div class="text-xs font-bold">Cash / Memo Sale</div><div class="text-[11px] text-slate-500">0% GST • Cash tracking</div></button>
-                      <button type="button" id="ch-btn-INTERNAL" onclick="setChannel('INTERNAL')" class="ch-btn py-2.5 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition"><div class="text-xs font-bold">Internal (Prahaar Press)</div><div class="text-[11px] text-slate-500">₹0 sale • Tracks press cost</div></button>
+                      <button type="button" id="ch-btn-GST" onclick="setChannel('GST')" class="ch-btn py-2.5 px-3 rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-900 text-left transition">
+                        <div class="text-xs font-bold">GST Billed (Tally)</div>
+                        <div class="text-[11px] text-blue-700">Adds CGST/SGST or IGST</div>
+                      </button>
+                      <button type="button" id="ch-btn-CASH" onclick="setChannel('CASH')" class="ch-btn py-2.5 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition">
+                        <div class="text-xs font-bold">Cash / Memo Sale</div>
+                        <div class="text-[11px] text-slate-500">0% GST • Cash tracking</div>
+                      </button>
+                      <button type="button" id="ch-btn-INTERNAL" onclick="setChannel('INTERNAL')" class="ch-btn py-2.5 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition">
+                        <div class="text-xs font-bold">Internal (Prahaar Press)</div>
+                        <div class="text-[11px] text-slate-500">₹0 sale • Tracks press cost</div>
+                      </button>
                     </div>
                   </div>
 
                   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                    <div><label for="disp-date" class="block text-xs font-semibold text-slate-700 mb-1">Invoice Date *</label><input type="date" id="disp-date" required onchange="syncDefaultDueDate()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-                    <div><label for="disp-due-date" class="block text-xs font-semibold text-slate-700 mb-1">Due Date</label><input type="date" id="disp-due-date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-                    <div><label for="disp-voucher" class="block text-xs font-semibold text-slate-700 mb-1">Job Card / Tally Vch # *</label><input type="text" id="disp-voucher" placeholder="e.g. 1" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-                    <div id="paid-now-wrap" class="flex items-end pb-1.5"><label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none"><input type="checkbox" id="disp-paid-now" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" /><span>Paid immediately</span></label></div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Invoice Date *</label>
+                      <input type="date" id="disp-date" required onchange="syncDefaultDueDate()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Due Date</label>
+                      <input type="date" id="disp-due-date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Job Card / Tally Vch # *</label>
+                      <input type="text" id="disp-voucher" placeholder="e.g. 1" required oninput="recalcDispatchPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div id="paid-now-wrap" class="flex items-end pb-1.5">
+                      <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                        <input type="checkbox" id="disp-paid-now" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                        <span>Paid immediately</span>
+                      </label>
+                    </div>
                   </div>
 
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label for="disp-party" class="block text-xs font-semibold text-slate-700 mb-1">Party / Customer Name *</label>
-                      <input type="text" id="disp-party" list="party-datalist" placeholder="e.g. RISHI TECHTEX LTD - VAPI" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Party 1 / Customer Name *</label>
+                      <input type="text" id="disp-party" list="party-datalist" placeholder="e.g. RISHI TECHTEX LTD - VAPI" required oninput="recalcDispatchPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
                       <datalist id="party-datalist"></datalist>
                     </div>
                     <div id="gst-type-wrapper">
-                      <label for="disp-gst-type" class="block text-xs font-semibold text-slate-700 mb-1">GST Mode</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">GST Mode</label>
                       <select id="disp-gst-type" onchange="recalcDispatchPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <option value="CGST_SGST">CGST 9% + SGST 9% (Gujarat)</option>
                         <option value="IGST">IGST 18% (Out of State)</option>
@@ -796,8 +861,8 @@
 
                   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
-                      <label for="disp-grade" class="block text-xs font-semibold text-slate-700 mb-1">Plate Thickness *</label>
-                      <select id="disp-grade" onchange="onDispatchGradeChange()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Plate Thickness *</label>
+                      <select id="disp-grade" onchange="recalcDispatchPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <option value="1.14">1.14 Thickness (DSP114)</option>
                         <option value="1.70">1.70 Thickness (DSP170)</option>
                         <option value="2.84">2.84 Thickness (DR284M-II)</option>
@@ -805,45 +870,24 @@
                       </select>
                     </div>
                     <div>
-                      <label for="disp-rate" class="block text-xs font-semibold text-slate-700 mb-1">Selling Rate (₹/sq. cm) *</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Selling Rate (₹/sq. cm) *</label>
                       <input type="number" step="0.01" min="0" id="disp-rate" value="1.25" oninput="recalcDispatchPreview()" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
                     </div>
                     <div>
-                      <div class="flex items-center justify-between mb-1">
-                        <label for="disp-waste" class="block text-xs font-semibold text-slate-700">Sheet Wastage (%)</label>
-                        <span id="disp-waste-badge" class="hidden px-1.5 py-0.2 rounded bg-blue-600 text-white text-[9px] font-extrabold uppercase tracking-wide">AUTO</span>
-                      </div>
-                      <input type="number" step="0.01" min="0" max="95" id="disp-waste" value="10" oninput="recalcDispatchPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Sheet Offcut Wastage (%)
+                        <span id="disp-waste-badge" class="hidden ml-1 px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-extrabold uppercase">AUTO</span>
+                      </label>
+                      <input type="number" step="0.01" min="0" max="99.99" id="disp-waste" value="10" oninput="recalcDispatchPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
                     </div>
                   </div>
 
-                  <!-- PLATE SIZE USED + AUTO BILLING PLATE SIZE BOX -->
-                  <div class="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200 space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="text-[11px] font-bold uppercase tracking-wider text-blue-950">Plate Size Used &amp; Auto Billing Size</span>
-                      <div class="flex items-center gap-1.5">
-                        <button type="button" id="btn-toggle-party2" onclick="toggleParty2Section()" class="px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold transition">+ Add 2nd Party</button>
-                        <button type="button" onclick="clearPlateBillingSize()" class="px-2 py-1 rounded-md bg-white hover:bg-slate-100 border border-blue-200 text-slate-600 text-[10.5px] font-bold transition">Clear</button>
-                      </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label for="disp-plate-size" class="block text-[11px] font-semibold text-slate-700 mb-1">Plate Size Used (sq. cm)</label>
-                        <input type="number" step="0.01" min="0" id="disp-plate-size" oninput="recalcDispatchPreview()" placeholder="e.g. 7789.1" class="w-full rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                      </div>
-                      <div>
-                        <label for="disp-billing-size-auto" class="block text-[11px] font-semibold text-slate-700 mb-1">Billing Plate Size (Auto — All Parties)</label>
-                        <input type="text" id="disp-billing-size-auto" readonly value="0.00 sq. cm" class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-extrabold text-slate-800 tabular-nums" />
-                      </div>
-                    </div>
-                    <div id="plate-waste-summary" class="text-[11px] text-slate-600">Enter <strong>Plate Size Used</strong> above — Billing Plate Size and exact wastage % auto-calculate from the cut lines below (Party 1 + optional Party 2).</div>
-                  </div>
-
-                  <!-- PARTY 1 CUT LINES -->
                   <div class="border border-slate-200 rounded-xl overflow-hidden">
                     <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
                       <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Party 1 Plate Cut Lines (W × H × Qty in cm)</span>
-                      <button type="button" onclick="addCutRow()" class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">+ Add Plate Line</button>
+                      <button type="button" onclick="addCutRow()" class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">
+                        + Add Plate Line
+                      </button>
                     </div>
                     <div class="overflow-x-auto">
                       <table class="w-full text-left border-collapse">
@@ -863,83 +907,33 @@
                     </div>
                   </div>
 
-                  <!-- OPTIONAL 2ND PARTY ON SAME SHARED PLATE -->
-                  <div id="party2-section" class="hidden border-2 border-indigo-200 rounded-xl p-4 bg-indigo-50/30 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-indigo-200/70">
-                      <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-950">
-                        <span class="w-2 h-2 rounded-full bg-indigo-600"></span> 2nd Party on Same Plate (Shown on Same Job Card)
-                      </span>
-                      <button type="button" onclick="toggleParty2Section(false)" class="px-2 py-1 rounded bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[10.5px] font-bold">Remove 2nd Party</button>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      <div>
-                        <label for="disp2-channel" class="block text-[11px] font-semibold text-slate-700 mb-1">Party 2 Channel</label>
-                        <select id="disp2-channel" onchange="onParty2ChannelChange()" class="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-xs font-semibold">
-                          <option value="GST" selected>GST Billed (Tally)</option>
-                          <option value="CASH">Cash / Memo Sale</option>
-                          <option value="INTERNAL">Internal (Prahaar Press)</option>
-                        </select>
-                      </div>
-                      <div id="disp2-gst-wrap">
-                        <label for="disp2-gst-type" class="block text-[11px] font-semibold text-slate-700 mb-1">Party 2 GST Mode</label>
-                        <select id="disp2-gst-type" onchange="recalcDispatchPreview()" class="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-xs font-semibold">
-                          <option value="CGST_SGST">CGST 9% + SGST 9%</option>
-                          <option value="IGST">IGST 18%</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label for="disp2-voucher" class="block text-[11px] font-semibold text-slate-700 mb-1">Party 2 Invoice / Vch # *</label>
-                        <input type="text" id="disp2-voucher" placeholder="e.g. 2" class="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-xs font-bold" />
-                      </div>
-                      <div>
-                        <label for="disp2-rate" class="block text-[11px] font-semibold text-slate-700 mb-1">Party 2 Rate (₹/CM)</label>
-                        <input type="number" step="0.01" min="0" id="disp2-rate" value="1.25" oninput="recalcDispatchPreview()" class="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-xs font-bold tabular-nums" />
-                      </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                      <div class="sm:col-span-2">
-                        <label for="disp2-party" class="block text-[11px] font-semibold text-slate-700 mb-1">Party 2 / Customer Name *</label>
-                        <input type="text" id="disp2-party" list="party-datalist" placeholder="e.g. NIRMAL POLLYPAST" class="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-xs font-semibold" />
-                      </div>
-                      <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pb-2 cursor-pointer select-none">
-                        <input type="checkbox" id="disp2-paid-now" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                        <span>Party 2 paid immediately</span>
-                      </label>
-                    </div>
-                    <div class="border border-indigo-200 rounded-xl overflow-hidden bg-white">
-                      <div class="bg-indigo-50 px-4 py-2 border-b border-indigo-200 flex items-center justify-between">
-                        <span class="text-[10.5px] font-bold uppercase tracking-wider text-indigo-900">Party 2 Plate Cut Lines (W × H × Qty in cm)</span>
-                        <button type="button" onclick="addCut2Row()" class="px-2.5 py-1 rounded-md bg-indigo-700 hover:bg-indigo-800 text-white text-[10.5px] font-bold transition">+ Add Party 2 Line</button>
-                      </div>
-                      <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                          <thead>
-                            <tr class="bg-indigo-50/50 border-b border-indigo-100 text-[10px] font-bold uppercase text-indigo-700">
-                              <th class="py-2 px-3">Job / Artwork Name</th>
-                              <th class="py-2 px-2 w-24">Width (cm)</th>
-                              <th class="py-2 px-2 w-24">Height (cm)</th>
-                              <th class="py-2 px-2 w-20">Qty</th>
-                              <th class="py-2 px-3 text-right">Area (CM)</th>
-                              <th class="py-2 px-3 text-right profit-sensitive">Profit / Plate</th>
-                              <th class="py-2 px-2 w-10"></th>
-                            </tr>
-                          </thead>
-                          <tbody id="cut2-rows-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
+                  <!-- OPTIONAL SHARED-PLATE PARTIES (PARTY 2 TO PARTY 10) -->
+                  <div id="extra-parties-container" class="space-y-4"></div>
 
                   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div><label for="disp-operator" class="block text-xs font-semibold text-slate-700 mb-1">Operator / Entered By *</label><input type="text" id="disp-operator" value="Plate Room Operator" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-                    <div class="sm:col-span-2"><label for="disp-remarks" class="block text-xs font-semibold text-slate-700 mb-1">Billing / Delivery Notes (Appears on Job Card)</label><input type="text" id="disp-remarks" placeholder="e.g. Urgent press mounting / Send with delivery challan" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Operator / Entered By *</label>
+                      <input type="text" id="disp-operator" value="Plate Room Operator" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Billing / Delivery Notes (Appears on Job Card)</label>
+                      <input type="text" id="disp-remarks" placeholder="e.g. Urgent press mounting / Send with delivery challan" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
                   </div>
 
                   <div class="pt-1 flex flex-wrap items-center gap-2.5">
-                    <button type="button" onclick="submitJobCard(true)" class="flex-1 min-w-[200px] py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Save &amp; Open Job Card</button>
-                    <button type="button" onclick="submitJobCard(false)" class="py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Save Only</button>
-                    <button type="button" onclick="openDraftJobCardModal()" class="py-2.5 px-3.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold transition">Preview</button>
-                    <button type="button" onclick="copyTallyNarration()" class="py-2.5 px-3.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition">Copy Tally Narration</button>
+                    <button type="button" onclick="submitJobCard(true)" class="flex-1 min-w-[200px] py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                      Save &amp; Open Job Card
+                    </button>
+                    <button type="button" onclick="submitJobCard(false)" class="py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                      Save Only
+                    </button>
+                    <button type="button" onclick="openDraftJobCardModal()" class="py-2.5 px-3.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold transition">
+                      Preview
+                    </button>
+                    <button type="button" onclick="copyTallyNarration()" class="py-2.5 px-3.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition">
+                      Copy Tally Narration
+                    </button>
                   </div>
                 </form>
               </div>
@@ -950,29 +944,62 @@
                     <span class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Live Job Card Preview</span>
                     <span id="prev-channel-badge" class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-bold">GST BILLED</span>
                   </div>
+
                   <div class="mt-4 space-y-2.5 text-xs">
-                    <div class="flex justify-between text-slate-300"><span>Total Plates:</span><span id="prev-plate-count" class="font-bold text-white tabular-nums">0 plates</span></div>
-                    <div class="flex justify-between text-slate-300"><span>Billing Plate Size (Auto):</span><span id="prev-net-area" class="font-bold text-white tabular-nums">0.00 sq. cm</span></div>
-                    <div class="flex justify-between text-slate-300"><span>Stock Deducted (Plate Size):</span><span id="prev-gross-area" class="font-bold text-amber-300 tabular-nums">0.00 sq. cm</span></div>
-                    <div class="flex justify-between text-slate-300"><span>Net Recycled Solvent (20%):</span><span id="prev-solvent-ltr" class="font-bold text-sky-300 tabular-nums">0.00 Ltr</span></div>
-                    <div id="prev-party-split" class="hidden pt-2 border-t border-white/10 space-y-1 text-[11px] text-indigo-200"></div>
-                    <div class="pt-2.5 border-t border-white/10 space-y-1.5">
-                      <div class="flex justify-between"><span class="text-slate-400">Taxable / Net Sale:</span><span id="prev-taxable" class="font-bold text-white tabular-nums">₹0.00</span></div>
-                      <div class="flex justify-between"><span class="text-slate-400">Output GST (18%):</span><span id="prev-gst-amt" class="font-semibold text-slate-300 tabular-nums">₹0.00</span></div>
-                      <div class="flex justify-between text-sm font-extrabold pt-1 border-t border-white/10"><span>Total Invoice Gross:</span><span id="prev-gross-total" class="text-white tabular-nums">₹0.00</span></div>
+                    <div class="flex justify-between text-slate-300">
+                      <span>Total Plates:</span>
+                      <span id="prev-plate-count" class="font-bold text-white tabular-nums">0 plates</span>
                     </div>
+                    <div class="flex justify-between text-slate-300">
+                      <span>Billed Net Area (CM):</span>
+                      <span id="prev-net-area" class="font-bold text-white tabular-nums">0.00 sq. cm</span>
+                    </div>
+                    <div class="flex justify-between text-slate-300">
+                      <span>Stock Deducted (incl. Offcut):</span>
+                      <span id="prev-gross-area" class="font-bold text-amber-300 tabular-nums">0.00 sq. cm</span>
+                    </div>
+                    <div class="flex justify-between text-slate-300">
+                      <span>Net Recycled Solvent (20%):</span>
+                      <span id="prev-solvent-ltr" class="font-bold text-sky-300 tabular-nums">0.00 Ltr</span>
+                    </div>
+
+                    <div class="pt-2.5 border-t border-white/10 space-y-1.5">
+                      <div class="flex justify-between">
+                        <span class="text-slate-400">Taxable / Net Sale:</span>
+                        <span id="prev-taxable" class="font-bold text-white tabular-nums">₹0.00</span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-slate-400">Output GST (18%):</span>
+                        <span id="prev-gst-amt" class="font-semibold text-slate-300 tabular-nums">₹0.00</span>
+                      </div>
+                      <div class="flex justify-between text-sm font-extrabold pt-1 border-t border-white/10">
+                        <span>Invoice Gross Total:</span>
+                        <span id="prev-gross-total" class="text-white tabular-nums">₹0.00</span>
+                      </div>
+                      <div id="prev-shared-breakdown" class="hidden pt-2 border-t border-white/10 space-y-1 text-[11px]"></div>
+                    </div>
+
                     <div class="pt-3 border-t border-white/10 space-y-1.5 profit-sensitive">
-                      <div class="flex justify-between"><span class="text-slate-400">Direct Material Cost:</span><span id="prev-direct-cost" class="font-bold text-rose-300 tabular-nums">₹0.00</span></div>
+                      <div class="flex justify-between">
+                        <span class="text-slate-400">Direct Material Cost:</span>
+                        <span id="prev-direct-cost" class="font-bold text-rose-300 tabular-nums">₹0.00</span>
+                      </div>
                       <div class="flex justify-between items-center bg-emerald-950/70 border border-emerald-700/50 rounded-lg p-3 mt-2">
-                        <div><div class="text-[10px] font-bold uppercase text-emerald-400">Job Net Profit</div><div id="prev-margin-pct" class="text-[11px] text-emerald-300">0.0% margin</div></div>
+                        <div>
+                          <div class="text-[10px] font-bold uppercase text-emerald-400">Job Net Profit</div>
+                          <div id="prev-margin-pct" class="text-[11px] text-emerald-300">0.0% margin</div>
+                        </div>
                         <div id="prev-net-profit" class="text-lg font-extrabold text-emerald-400 tabular-nums">₹0.00</div>
                       </div>
                     </div>
                   </div>
                 </div>
+
                 <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 text-xs text-blue-950 space-y-1.5">
-                  <div class="font-bold">Single &amp; 2-Party Shared Plate Flow</div>
-                  <p class="text-blue-900 leading-relaxed">If 2 parties share one plate, click <strong>+ Add 2nd Party</strong>. Both parties get separate Receivable invoices in the ledger, exact pro-rata stock deduction summing to your <strong>Plate Size Used</strong>, and both appear together inside the <strong>same printable Job Card</strong>.</p>
+                  <div class="font-bold">Job Card &rarr; Tally &rarr; Receivables</div>
+                  <p class="text-blue-900 leading-relaxed">
+                    When 2–10 parties share a single plate, each party gets its own Receivable invoice &amp; pro-rata stock share while all parties appear together on the <strong>same printable Job Card</strong>.
+                  </p>
                 </div>
               </div>
             </div>
