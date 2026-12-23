@@ -1848,7 +1848,7 @@
     let parsedStmtRows = [], pendingPdfFile = null, activeLinkBankTxnId = null, parsedRecPayRows = [];
     const MAX_SHARED_PARTIES = 10;
     let draftLines = [{ jobName: "", w: 0, h: 0, qty: 1 }];
-    let extraParties = [];, party2Enabled = false, draftLines2 = [{ jobName: "", w: 0, h: 0, qty: 1 }];
+    let extraParties = []; party2Enabled = false, draftLines2 = [{ jobName: "", w: 0, h: 0, qty: 1 }];
     let showHiddenItems = false, activeItemDeleteId = null, cashFlowRange = "FY", lastCfBuckets = [];
 
     const appId = typeof __app_id !== "undefined" ? __app_id : "avighna-digiflex-flexo";
@@ -2258,7 +2258,7 @@
       syncItemDropdowns();
       const m = computeInventoryAndMetrics();
       renderHomeDashboard(m); renderItemsView(m); renderBankingView(m); renderCustomersView(m); renderVendorsView(m);
-      updateDatalists(m); renderCutRows(); if (party2Enabled) renderCut2Rows(); recalcDispatchPreview();
+      updateDatalists(m); renderCutRows(); renderExtraParties(); recalcDispatchPreview();
       renderProfitLedger(m); renderInwardTable(m); renderArchivesTable(); renderAuditTrail(); updateFirebaseCountsUI();
     }
     function renderRemoteSyncViews() {
@@ -3439,7 +3439,7 @@
     });
     window.confirmResetBaseline = () => { if (requirePerm("manageUsers","reset all data")) document.getElementById("reset-confirm-modal").classList.remove("hidden"); };
     window.closeResetConfirmModal = () => document.getElementById("reset-confirm-modal").classList.add("hidden");
-    window.executeResetBaseline = async () => { if (!requirePerm("manageUsers","reset all data")) return; closeResetConfirmModal(); const keepItems = (state.items||[]).map((it)=>({ ...it, openingQty:0, usedQty:0 })); state = createInitialState(); state.items = keepItems; draftLines=[{jobName:"",w:0,h:0,qty:1}]; draftLines2=[{jobName:"",w:0,h:0,qty:1}]; document.getElementById("disp-voucher").value="1"; toggleParty2Section(false); clearPlateBillingSize(); renderAll(); showToast("All data reset to 0.00! Staff accounts & item catalog kept."); await syncFullStateToCloud(); };
+    window.executeResetBaseline = async () => { if (!requirePerm("manageUsers","reset all data")) return; closeResetConfirmModal(); const keepItems = (state.items||[]).map((it)=>({ ...it, openingQty:0, usedQty:0 })); state = createInitialState(); state.items = keepItems; draftLines=[{jobName:"",w:0,h:0,qty:1}]; extraParties=[]; document.getElementById("disp-voucher").value="1"; renderExtraParties(); clearPlateBillingSize(); renderAll(); showToast("All data reset to 0.00! Staff accounts & item catalog kept."); await syncFullStateToCloud(); };
     function renderArchivesTable() { const tb = document.getElementById("archives-tbody"); if (tb) tb.innerHTML = (state.archives||[]).length ? state.archives.map((a)=>`<tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold">${escapeHtml(a.period)}</td><td class="py-2.5 px-3 text-slate-600">${escapeHtml(a.checkedOn)}</td><td class="py-2.5 px-3 text-right tabular-nums">${fmtINR(a.gstSales)}</td><td class="py-2.5 px-3 text-right tabular-nums">${fmtINR(a.cashSales)}</td><td class="py-2.5 px-3 text-right tabular-nums">${fmtINR(a.internalCost)}</td><td class="py-2.5 px-3 text-right font-bold text-emerald-700 tabular-nums">${fmtINR(a.netProfit)}</td><td class="py-2.5 px-3 text-right text-[11px]">${escapeHtml(a.varianceSummary)}</td><td class="py-2.5 px-3 font-bold">${escapeHtml(a.verifiedBy)}</td></tr>`).join("") : `<tr><td colspan="8" class="py-6 text-center text-slate-400">No closed months archived yet.</td></tr>`; }
     function renderAuditTrail() { const ul = document.getElementById("audit-trail-list"); if (ul) ul.innerHTML = (state.auditLog||[]).map((a)=>`<li class="flex items-start gap-2 border-b border-slate-100 pb-1"><span class="text-[10px] font-mono text-slate-400 shrink-0">${escapeHtml(a.ts)}</span><span class="text-slate-700">${escapeHtml(a.msg)}</span></li>`).join(""); }
 
