@@ -744,10 +744,8 @@
             </div>
           </section>
 
-         <!-- ================================================================= -->
-          <!-- VIEW: JOB CARD & DISPATCH (CREATE SALE — 1 TO 10 SHARED PARTIES)  -->
-          <!-- ================================================================= -->
-          <section id="view-dispatch" class="hidden space-y-5">
+                  <!-- VIEW: JOB CARD & DISPATCH (CREATE SALE — 1 TO 10 SHARED PARTIES)  -->
+                  <section id="view-dispatch" class="hidden space-y-5">
             <div>
               <h1 class="text-lg sm:text-xl font-bold text-slate-900">New Flexo Plate Job Card</h1>
               <p class="text-xs text-slate-500">Enter Plate Size Used — Billing Plate Size &amp; Wastage auto-calculate from Party 1 (and optional Party 2, 3, 4, 5, 6, 7, 8, 9, 10) cut lines on the same Job Card.</p>
@@ -1848,7 +1846,9 @@
     let state = createInitialState(), activeView = "home", activeChannel = "GST", activeProfitView = "PER_PLATE", activeInwardCat = "PLATE";
     let activeModalJobCard = null, activePaymentTarget = null, activeBankTxnType = "IN", activeBankTab = "STATEMENT", activeRecPayTab = "FILE";
     let parsedStmtRows = [], pendingPdfFile = null, activeLinkBankTxnId = null, parsedRecPayRows = [];
-    let draftLines = [{ jobName: "", w: 0, h: 0, qty: 1 }], party2Enabled = false, draftLines2 = [{ jobName: "", w: 0, h: 0, qty: 1 }];
+    const MAX_SHARED_PARTIES = 10;
+    let draftLines = [{ jobName: "", w: 0, h: 0, qty: 1 }];
+    let extraParties = [];, party2Enabled = false, draftLines2 = [{ jobName: "", w: 0, h: 0, qty: 1 }];
     let showHiddenItems = false, activeItemDeleteId = null, cashFlowRange = "FY", lastCfBuckets = [];
 
     const appId = typeof __app_id !== "undefined" ? __app_id : "avighna-digiflex-flexo";
@@ -1945,8 +1945,9 @@
         const g = stock[d.grade] ? d.grade : (grades[0] || "4.70");
         const plateUnitCost = stock[g]?.unitCost || 0;
         const wastePct = Number(d.wastePct) || 0;
-        const effRatio = (Number(d.plateSizeUsed) > 0 && Number(d.sharedBillingSqcm) > 0 && Number(d.plateSizeUsed) >= Number(d.sharedBillingSqcm))
-          ? (Number(d.plateSizeUsed) / Number(d.sharedBillingSqcm))
+          const sharedBill = Number(d.totalBillingSize) || Number(d.sharedBillingSqcm) || Number(d.billingSizeTotal) || 0;
+        const effRatio = (Number(d.plateSizeUsed) > 0 && sharedBill > 0 && Number(d.plateSizeUsed) >= sharedBill)
+          ? (Number(d.plateSizeUsed) / sharedBill)
           : (wastePct >= 100 ? 1 : (1 / (1 - wastePct / 100)));
         const effPlateRate = plateUnitCost * effRatio;
         const sellRate = d.channel === "INTERNAL" ? 0 : (Number(d.sellRate) || 0);
@@ -2264,7 +2265,7 @@
       syncItemDropdowns();
       const m = computeInventoryAndMetrics();
       renderHomeDashboard(m); renderItemsView(m); renderBankingView(m); renderCustomersView(m); renderVendorsView(m); updateDatalists(m);
-      const ae = document.activeElement, c1 = document.getElementById("cut-rows-tbody"), c2 = document.getElementById("cut2-rows-tbody");
+      const ae = document.activeElement, c1 = document.getElementById("cut-rows-tbody"), c2 = document.getElementById("extra-parties-container");
       if (!(ae && ((c1 && c1.contains(ae)) || (c2 && c2.contains(ae))))) recalcDispatchPreview();
       renderProfitLedger(m); renderInwardTable(m); renderArchivesTable(); renderAuditTrail(); updateFirebaseCountsUI();
     }
@@ -2317,305 +2318,931 @@
       tb.innerHTML = m.cashTxns.length ? m.cashTxns.map((t)=>`<tr class="hover:bg-slate-50"><td class="py-2.5 px-4 whitespace-nowrap font-semibold">${escapeHtml(t.date)}</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${t.type==="IN"?"bg-emerald-50 text-emerald-700 border border-emerald-200":"bg-rose-50 text-rose-700 border border-rose-200"}">${t.type==="IN"?"MONEY IN":"MONEY OUT"}</span></td><td class="py-2.5 px-3"><div class="font-semibold">${escapeHtml(t.category)}</div>${t.party&&t.party!==t.category?`<div class="text-[11px] text-slate-500">${escapeHtml(t.party)}</div>`:""}</td><td class="py-2.5 px-3 text-slate-600">${escapeHtml(t.mode)}${t.ref?` • ${escapeHtml(t.ref)}`:""}</td><td class="py-2.5 px-3 text-slate-600">${escapeHtml(t.desc)}</td><td class="py-2.5 px-3 text-right font-bold tabular-nums ${t.type==="IN"?"text-emerald-700":"text-rose-700"}">${t.type==="IN"?"+":"−"}${fmtINR(t.amount)}</td><td class="py-2.5 px-4 text-right">${t.source==="MANUAL"&&cd?`<button type="button" onclick="deleteBankTxn('${escapeJsSingle(t.id)}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">Del</button>`:`<span class="text-[10px] text-slate-400">${t.source==="MANUAL"?"—":"Linked"}</span>`}</td></tr>`).join("") : `<tr><td colspan="7" class="py-8 text-center text-slate-400">No cash or bank transactions yet.</td></tr>`;
     }
 
-    // JOB CARD, PLATE SIZE USED, AUTO BILLING SIZE & 2-PARTY SHARED PLATE
-    window.syncDefaultDueDate = () => { const dt = document.getElementById("disp-date").value || todayISO(); document.getElementById("disp-due-date").value = activeChannel === "CASH" ? dt : addDaysISO(dt, 30); };
-    window.syncDefaultBillDueDate = () => { const dt = document.getElementById("inw-date").value || todayISO(); document.getElementById("inw-due-date").value = addDaysISO(dt, 30); };
-    window.setChannel = (ch) => {
-      activeChannel = ch;
-      ["GST","CASH","INTERNAL"].forEach((c) => { const b = document.getElementById("ch-btn-"+c); if (b) b.className = c===ch ? "ch-btn py-2.5 px-3 rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-900 text-left transition" : "ch-btn py-2.5 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition"; });
-      const ri = document.getElementById("disp-rate"), gw = document.getElementById("gst-type-wrapper"), pw = document.getElementById("paid-now-wrap"), pc = document.getElementById("disp-paid-now");
-      if (ch==="INTERNAL") { ri.value="0.00"; ri.disabled=true; gw.classList.add("opacity-40","pointer-events-none"); pw.classList.add("opacity-40","pointer-events-none"); pc.checked=false; }
-      else { ri.disabled=false; if (Number(ri.value)===0) ri.value="1.25"; pw.classList.remove("opacity-40","pointer-events-none"); if (ch==="GST") { gw.classList.remove("opacity-40","pointer-events-none"); pc.checked=false; } else { gw.classList.add("opacity-40","pointer-events-none"); pc.checked=true; } }
-      syncDefaultDueDate(); renderCutRows(); if (party2Enabled) renderCut2Rows(); recalcDispatchPreview();
-    };
-    window.setPartyPreset = (p, ch) => { document.getElementById("disp-party").value = p; setChannel(ch); };
-    window.onDispatchGradeChange = () => { const meta = getGradeMeta(document.getElementById("disp-grade")?.value||"4.70"); if (activeChannel!=="INTERNAL" && meta && Number(meta.defaultSellRate)>0) document.getElementById("disp-rate").value = Number(meta.defaultSellRate).toFixed(2); recalcDispatchPreview(); };
+ // Job Card / Dispatch Form Functions (Plate Size Used + Auto Billing Size + 1 to 10 Shared Parties)
+    function safePlateMeta(grade) {
+      if (typeof getPlateMeta === "function") return getPlateMeta(grade);
+      if (typeof getGradeMeta === "function") return getGradeMeta(grade);
+      if (typeof GRADE_META !== "undefined" && GRADE_META[grade]) return GRADE_META[grade];
+      return { label: `${grade} Thickness`, code: String(grade || "PLATE") };
+    }
 
-    window.toggleParty2Section = (force) => {
-      party2Enabled = typeof force === "boolean" ? force : !party2Enabled;
-      document.getElementById("party2-section")?.classList.toggle("hidden", !party2Enabled);
-      const btn = document.getElementById("btn-toggle-party2");
-      if (btn) btn.textContent = party2Enabled ? "− Hide 2nd Party" : "+ Add 2nd Party";
-      if (party2Enabled) {
-        const v1 = parseInt(document.getElementById("disp-voucher").value, 10);
-        const v2El = document.getElementById("disp2-voucher");
-        if (v2El && !v2El.value.trim() && !isNaN(v1)) v2El.value = String(v1 + 1);
-        renderCut2Rows();
+    window.syncDefaultDueDate = function () {
+      const dt = document.getElementById("disp-date").value || todayISO();
+      const due = document.getElementById("disp-due-date");
+      if (due) due.value = activeChannel === "CASH" ? dt : addDaysISO(dt, 30);
+    };
+    window.syncDefaultBillDueDate = function () {
+      const dt = document.getElementById("inw-date").value || todayISO();
+      const due = document.getElementById("inw-due-date");
+      if (due) due.value = addDaysISO(dt, 30);
+    };
+
+    function getNextSuggestedVoucherNo() {
+      const allVchs = [document.getElementById("disp-voucher")?.value || ""];
+      extraParties.forEach((p) => allVchs.push(p.voucherNo || ""));
+      let maxNum = 0;
+      allVchs.forEach((v) => {
+        const m = String(v).trim().match(/(\d+)$/);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      });
+      if (maxNum > 0) return String(maxNum + 1);
+      const base = String(document.getElementById("disp-voucher")?.value || "1").trim();
+      return `${base}-${extraParties.length + 2}`;
+    }
+
+    window.scrollToPartyCard = function (num) {
+      const el = document.getElementById(num === 1 ? "party-card-1" : "party-card-" + num);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    window.clearPlateBillingSize = function () {
+      const ps = document.getElementById("disp-plate-size");
+      if (ps) ps.value = "";
+      recalcDispatchPreview();
+    };
+
+    window.addExtraParty = function () {
+      if (extraParties.length >= MAX_SHARED_PARTIES - 1) {
+        showToast(`Maximum ${MAX_SHARED_PARTIES} parties allowed on one shared Job Card.`, true);
+        return;
       }
+      const baseRate = activeChannel !== "INTERNAL" ? (parseFloat(document.getElementById("disp-rate")?.value) || 1.25) : 1.25;
+      extraParties.push({
+        channel: "GST",
+        gstType: document.getElementById("disp-gst-type")?.value || "CGST_SGST",
+        party: "",
+        voucherNo: getNextSuggestedVoucherNo(),
+        rate: baseRate > 0 ? baseRate : 1.25,
+        paidNow: false,
+        lines: [{ jobName: "", w: 0, h: 0, qty: 1 }]
+      });
+      const newNum = 1 + extraParties.length;
+      renderExtraParties();
       recalcDispatchPreview();
+      showToast(`Added Party ${newNum} (${newNum}/${MAX_SHARED_PARTIES}) on this shared plate.`);
+      setTimeout(() => scrollToPartyCard(newNum), 60);
     };
-    window.onParty2ChannelChange = () => {
-      const ch2 = document.getElementById("disp2-channel")?.value||"GST";
-      const ri = document.getElementById("disp2-rate"), gw = document.getElementById("disp2-gst-wrap"), pc = document.getElementById("disp2-paid-now");
-      if (ch2==="INTERNAL") { ri.value="0.00"; ri.disabled=true; gw?.classList.add("opacity-40","pointer-events-none"); if (pc) pc.checked=false; }
-      else { ri.disabled=false; if (Number(ri.value)===0) ri.value="1.25"; gw?.classList.toggle("opacity-40", ch2!=="GST"); gw?.classList.toggle("pointer-events-none", ch2!=="GST"); if (pc && ch2==="CASH") pc.checked=true; }
-      recalcDispatchPreview();
-    };
-    window.clearPlateBillingSize = () => { const ps = document.getElementById("disp-plate-size"); if (ps) ps.value = ""; const w = document.getElementById("disp-waste"); if (w) { w.readOnly = false; w.value = "10"; w.classList.remove("bg-blue-50","border-blue-400"); } document.getElementById("disp-waste-badge")?.classList.add("hidden"); recalcDispatchPreview(); };
 
-    window.addCutRow = () => { draftLines.push({ jobName: draftLines[draftLines.length-1]?.jobName||"", w:0, h:0, qty:1 }); renderCutRows(); recalcDispatchPreview(); };
-    window.removeCutRow = (i) => { if (draftLines.length<=1) return showToast("At least 1 plate line is required.", true); draftLines.splice(i,1); renderCutRows(); recalcDispatchPreview(); };
-    window.updateCutRow = (i, f, v) => { if (!draftLines[i]) return; draftLines[i][f] = f==="jobName" ? v : (parseFloat(v)||0); recalcDispatchPreview(); };
-    window.addCut2Row = () => { draftLines2.push({ jobName: draftLines2[draftLines2.length-1]?.jobName||"", w:0, h:0, qty:1 }); renderCut2Rows(); recalcDispatchPreview(); };
-    window.removeCut2Row = (i) => { if (draftLines2.length<=1) return showToast("At least 1 line needed for Party 2 (or click Remove 2nd Party).", true); draftLines2.splice(i,1); renderCut2Rows(); recalcDispatchPreview(); };
-    window.updateCut2Row = (i, f, v) => { if (!draftLines2[i]) return; draftLines2[i][f] = f==="jobName" ? v : (parseFloat(v)||0); recalcDispatchPreview(); };
+    window.setSharedPartyCount = function (countVal) {
+      const target = Math.max(1, Math.min(MAX_SHARED_PARTIES, parseInt(countVal, 10) || 1));
+      const current = 1 + extraParties.length;
+      if (target === current) return;
+
+      if (target > current) {
+        const firstNewNum = current + 1;
+        const baseRate = activeChannel !== "INTERNAL" ? (parseFloat(document.getElementById("disp-rate")?.value) || 1.25) : 1.25;
+        for (let i = current; i < target; i++) {
+          extraParties.push({
+            channel: "GST",
+            gstType: document.getElementById("disp-gst-type")?.value || "CGST_SGST",
+            party: "",
+            voucherNo: getNextSuggestedVoucherNo(),
+            rate: baseRate > 0 ? baseRate : 1.25,
+            paidNow: false,
+            lines: [{ jobName: "", w: 0, h: 0, qty: 1 }]
+          });
+        }
+        renderExtraParties();
+        recalcDispatchPreview();
+        showToast(`Opened ${target} parties on this shared plate (Party 1–${target}).`);
+        setTimeout(() => scrollToPartyCard(firstNewNum), 60);
+        return;
+      }
+
+      const hasEnteredData = (p) => String(p.party || "").trim().length > 0 ||
+        (p.lines || []).some((l) => (Number(l.w) || 0) > 0 || (Number(l.h) || 0) > 0 || String(l.jobName || "").trim().length > 0);
+      for (let idx = extraParties.length - 1; idx >= target - 1; idx--) {
+        if (hasEnteredData(extraParties[idx])) {
+          const sel = document.getElementById("disp-party-count-sel");
+          if (sel) sel.value = String(current);
+          const busyNum = idx + 2;
+          showToast(`Party ${busyNum} has entered data — click "Remove Party ${busyNum}" on its card to discard it.`, true);
+          setTimeout(() => scrollToPartyCard(busyNum), 60);
+          return;
+        }
+      }
+
+      extraParties.length = target - 1;
+      renderExtraParties();
+      recalcDispatchPreview();
+      showToast(target === 1 ? "Switched to single party (Party 1)." : `Updated to ${target} parties on this shared plate.`);
+    };
+
+    window.removeExtraParty = function (pIdx) {
+      if (pIdx < 0 || pIdx >= extraParties.length) return;
+      extraParties.splice(pIdx, 1);
+      renderExtraParties();
+      recalcDispatchPreview();
+    };
+
+    window.updateExtraParty = function (pIdx, field, val) {
+      const p = extraParties[pIdx];
+      if (!p) return;
+      if (field === "channel") {
+        p.channel = val;
+        if (val === "INTERNAL") { p.rate = 0; p.paidNow = false; }
+        else {
+          if ((Number(p.rate) || 0) === 0) p.rate = parseFloat(document.getElementById("disp-rate")?.value) || 1.25;
+          p.paidNow = val === "CASH";
+        }
+        renderExtraParties();
+        recalcDispatchPreview();
+        return;
+      }
+      if (field === "rate") p.rate = Math.max(0, parseFloat(val) || 0);
+      else if (field === "paidNow") p.paidNow = Boolean(val);
+      else p[field] = val;
+      recalcDispatchPreview();
+    };
+
+    window.addExtraPartyLine = function (pIdx) {
+      const p = extraParties[pIdx];
+      if (!p) return;
+      const lastJob = p.lines.length > 0 ? p.lines[p.lines.length - 1].jobName : "";
+      p.lines.push({ jobName: lastJob, w: 0, h: 0, qty: 1 });
+      renderExtraParties();
+      recalcDispatchPreview();
+    };
+
+    window.removeExtraPartyLine = function (pIdx, lIdx) {
+      const p = extraParties[pIdx];
+      if (!p || p.lines.length <= 1) { showToast("At least 1 plate line is required per party.", true); return; }
+      p.lines.splice(lIdx, 1);
+      renderExtraParties();
+      recalcDispatchPreview();
+    };
+
+    window.updateExtraPartyLine = function (pIdx, lIdx, field, val) {
+      const p = extraParties[pIdx];
+      if (!p || !p.lines[lIdx]) return;
+      if (field === "jobName") p.lines[lIdx].jobName = val;
+      else p.lines[lIdx][field] = parseFloat(val) || 0;
+      recalcDispatchPreview();
+    };
+
+    function renderExtraParties() {
+      const total = 1 + extraParties.length;
+      const selEl = document.getElementById("disp-party-count-sel");
+      if (selEl) selEl.value = String(total);
+
+      const cntBadge = document.getElementById("plate-party-count-badge");
+      if (cntBadge) {
+        cntBadge.textContent = total === 1 ? "1 Party" : `${total} / ${MAX_SHARED_PARTIES} Parties`;
+        cntBadge.className = total === 1
+          ? "px-2 py-0.5 rounded-full bg-white border border-blue-200 text-blue-800 text-[10px] font-bold tabular-nums"
+          : "px-2 py-0.5 rounded-full bg-indigo-100 border border-indigo-300 text-indigo-900 text-[10px] font-bold tabular-nums";
+      }
+
+      const addBtn = document.getElementById("btn-add-party");
+      if (addBtn) {
+        const atMax = total >= MAX_SHARED_PARTIES;
+        addBtn.disabled = atMax;
+        addBtn.textContent = atMax
+          ? `Max ${MAX_SHARED_PARTIES} Parties`
+          : (extraParties.length === 0 ? "+ Add Party (2–10)" : `+ Add Party ${total + 1} (${total}/${MAX_SHARED_PARTIES})`);
+        addBtn.className = atMax
+          ? "px-2.5 py-1.5 rounded-md bg-slate-200 text-slate-500 text-[10.5px] font-bold cursor-not-allowed"
+          : "px-2.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold transition";
+      }
+
+      const container = document.getElementById("extra-parties-container");
+      if (!container) return;
+      if (extraParties.length === 0) { container.innerHTML = ""; return; }
+
+      container.innerHTML = extraParties.map((p, pIdx) => {
+        const num = pIdx + 2;
+        const isGst = p.channel === "GST";
+        const isInternal = p.channel === "INTERNAL";
+        const linesHtml = (p.lines || []).map((r, lIdx) => `
+          <tr>
+            <td class="py-2 px-3"><input type="text" value="${escapeHtml(r.jobName)}" oninput="updateExtraPartyLine(${pIdx},${lIdx},'jobName',this.value)" placeholder="Party ${num} Artwork" class="w-full rounded-md border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-medium" /></td>
+            <td class="py-2 px-2"><input type="number" step="0.1" min="0" value="${r.w}" oninput="updateExtraPartyLine(${pIdx},${lIdx},'w',this.value)" class="w-full rounded-md border border-indigo-200 bg-white px-2 py-1.5 text-xs font-bold tabular-nums" /></td>
+            <td class="py-2 px-2"><input type="number" step="0.1" min="0" value="${r.h}" oninput="updateExtraPartyLine(${pIdx},${lIdx},'h',this.value)" class="w-full rounded-md border border-indigo-200 bg-white px-2 py-1.5 text-xs font-bold tabular-nums" /></td>
+            <td class="py-2 px-2"><input type="number" step="1" min="1" value="${r.qty}" oninput="updateExtraPartyLine(${pIdx},${lIdx},'qty',this.value)" class="w-full rounded-md border border-indigo-200 bg-white px-2 py-1.5 text-xs font-bold tabular-nums" /></td>
+            <td id="ep-${pIdx}-area-${lIdx}" class="py-2 px-3 text-right font-bold text-slate-800 tabular-nums">0.00</td>
+            <td id="ep-${pIdx}-prof-${lIdx}" class="py-2 px-3 text-right font-bold profit-sensitive tabular-nums">₹0.00</td>
+            <td class="py-2 px-2 text-center"><button type="button" onclick="removeExtraPartyLine(${pIdx},${lIdx})" class="text-slate-400 hover:text-rose-600 font-bold px-1.5 py-1">✕</button></td>
+          </tr>
+        `).join("");
+
+        return `
+          <div id="party-card-${num}" class="border-2 border-indigo-200 rounded-xl p-4 bg-indigo-50/30 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-indigo-200/70">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center">${num}</span>
+                <span class="text-xs font-extrabold text-indigo-950">Shared Plate — Party ${num}</span>
+                <span id="ep-${pIdx}-subtotal" class="px-2 py-0.5 rounded bg-white border border-indigo-200 text-[10.5px] font-bold text-indigo-800 tabular-nums">0.00 CM • ₹0.00</span>
+              </div>
+              <button type="button" onclick="removeExtraParty(${pIdx})" class="px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10.5px] font-bold transition">Remove Party ${num}</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Party ${num} / Customer Name *</label>
+                <input type="text" list="party-datalist" value="${escapeHtml(p.party)}" oninput="updateExtraParty(${pIdx},'party',this.value)" placeholder="Enter Party ${num} Name" class="w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Party ${num} Invoice / Vch # *</label>
+                <input type="text" value="${escapeHtml(p.voucherNo)}" oninput="updateExtraParty(${pIdx},'voucherNo',this.value)" placeholder="e.g. ${num}" class="w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Selling Rate (₹/sq. cm)</label>
+                <input type="number" step="0.01" min="0" value="${isInternal ? "0.00" : p.rate}" ${isInternal ? "disabled" : ""} oninput="updateExtraParty(${pIdx},'rate',this.value)" class="w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-bold tabular-nums disabled:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Channel</label>
+                <select onchange="updateExtraParty(${pIdx},'channel',this.value)" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-2 text-xs font-semibold">
+                  <option value="GST" ${p.channel === "GST" ? "selected" : ""}>GST Billed (Tally)</option>
+                  <option value="CASH" ${p.channel === "CASH" ? "selected" : ""}>Cash / Memo Sale</option>
+                  <option value="INTERNAL" ${p.channel === "INTERNAL" ? "selected" : ""}>Internal (Prahaar Press)</option>
+                </select>
+              </div>
+              <div class="${isGst ? "" : "opacity-40 pointer-events-none"}">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">GST Mode</label>
+                <select onchange="updateExtraParty(${pIdx},'gstType',this.value)" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-2 text-xs font-semibold">
+                  <option value="CGST_SGST" ${p.gstType === "CGST_SGST" ? "selected" : ""}>CGST 9% + SGST 9% (Gujarat)</option>
+                  <option value="IGST" ${p.gstType === "IGST" ? "selected" : ""}>IGST 18% (Out of State)</option>
+                </select>
+              </div>
+              <div class="pt-4 ${isInternal ? "opacity-40 pointer-events-none" : ""}">
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                  <input type="checkbox" ${p.paidNow ? "checked" : ""} onchange="updateExtraParty(${pIdx},'paidNow',this.checked)" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  <span>Paid immediately</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="border border-indigo-200 rounded-xl overflow-hidden bg-white">
+              <div class="bg-indigo-50/70 px-3.5 py-2 border-b border-indigo-200 flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-900">Party ${num} Plate Cut Lines (W × H × Qty in cm)</span>
+                <button type="button" onclick="addExtraPartyLine(${pIdx})" class="px-2.5 py-1 rounded-md bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-bold transition">+ Add Line</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-indigo-50/40 border-b border-indigo-100 text-[10px] font-bold uppercase text-slate-500">
+                      <th class="py-2 px-3">Job / Artwork Name</th>
+                      <th class="py-2 px-2 w-24">Width (cm)</th>
+                      <th class="py-2 px-2 w-24">Height (cm)</th>
+                      <th class="py-2 px-2 w-20">Qty</th>
+                      <th class="py-2 px-3 text-right">Area (CM)</th>
+                      <th class="py-2 px-3 text-right profit-sensitive">Profit / Plate</th>
+                      <th class="py-2 px-2 w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs">${linesHtml}</tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Compatibility bridge so existing renderAll() calls to renderCutRows2() keep Party 2–10 synced cleanly
+    function renderCutRows2() { renderExtraParties(); }
+    window.toggleParty2 = function () { addExtraParty(); };
+
+    window.setChannel = function (ch) {
+      activeChannel = ch;
+      ["GST", "CASH", "INTERNAL"].forEach((c) => {
+        const btn = document.getElementById("ch-btn-" + c);
+        if (!btn) return;
+        btn.className = c === ch
+          ? "ch-btn py-2.5 px-3 rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-900 text-left transition"
+          : "ch-btn py-2.5 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition";
+      });
+      const rateInput = document.getElementById("disp-rate");
+      const gstWrap = document.getElementById("gst-type-wrapper");
+      const paidWrap = document.getElementById("paid-now-wrap");
+      const paidChk = document.getElementById("disp-paid-now");
+      if (ch === "INTERNAL") {
+        rateInput.value = "0.00"; rateInput.disabled = true;
+        gstWrap.classList.add("opacity-40", "pointer-events-none");
+        paidWrap.classList.add("opacity-40", "pointer-events-none");
+        paidChk.checked = false;
+      } else {
+        rateInput.disabled = false;
+        if (Number(rateInput.value) === 0) rateInput.value = "1.25";
+        paidWrap.classList.remove("opacity-40", "pointer-events-none");
+        if (ch === "GST") { gstWrap.classList.remove("opacity-40", "pointer-events-none"); paidChk.checked = false; }
+        else { gstWrap.classList.add("opacity-40", "pointer-events-none"); paidChk.checked = true; }
+      }
+      syncDefaultDueDate(); renderCutRows(); recalcDispatchPreview();
+    };
+
+    window.setPartyPreset = function (partyName, ch) {
+      document.getElementById("disp-party").value = partyName;
+      setChannel(ch);
+    };
+
+    window.addCutRow = function () {
+      const lastJob = draftLines.length > 0 ? draftLines[draftLines.length - 1].jobName : "";
+      draftLines.push({ jobName: lastJob, w: 0, h: 0, qty: 1 });
+      renderCutRows(); recalcDispatchPreview();
+    };
+
+    window.removeCutRow = function (idx) {
+      if (draftLines.length <= 1) { showToast("At least 1 plate line is required.", true); return; }
+      draftLines.splice(idx, 1);
+      renderCutRows(); recalcDispatchPreview();
+    };
+
+    window.updateCutRow = function (idx, field, val) {
+      if (!draftLines[idx]) return;
+      if (field === "jobName") draftLines[idx].jobName = val;
+      else draftLines[idx][field] = parseFloat(val) || 0;
+      recalcDispatchPreview();
+    };
 
     function renderCutRows() {
-      const tb = document.getElementById("cut-rows-tbody"); if (!tb) return;
-      tb.innerHTML = draftLines.map((r, i) => `<tr><td class="py-2 px-3"><input type="text" value="${escapeHtml(r.jobName)}" oninput="updateCutRow(${i},'jobName',this.value)" placeholder="Job / Artwork Name" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium" /></td><td class="py-2 px-2"><input type="number" step="0.1" min="0" value="${r.w}" oninput="updateCutRow(${i},'w',this.value)" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" /></td><td class="py-2 px-2"><input type="number" step="0.1" min="0" value="${r.h}" oninput="updateCutRow(${i},'h',this.value)" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" /></td><td class="py-2 px-2"><input type="number" step="1" min="1" value="${r.qty}" oninput="updateCutRow(${i},'qty',this.value)" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" /></td><td id="row-area-${i}" class="py-2 px-3 text-right font-bold tabular-nums">0.00</td><td id="row-prof-${i}" class="py-2 px-3 text-right font-bold profit-sensitive tabular-nums">₹0.00</td><td class="py-2 px-2 text-center"><button type="button" onclick="removeCutRow(${i})" class="text-slate-400 hover:text-rose-600 font-bold px-1.5 py-1">✕</button></td></tr>`).join("");
-    }
-    function renderCut2Rows() {
-      const tb = document.getElementById("cut2-rows-tbody"); if (!tb) return;
-      tb.innerHTML = draftLines2.map((r, i) => `<tr><td class="py-2 px-3"><input type="text" value="${escapeHtml(r.jobName)}" oninput="updateCut2Row(${i},'jobName',this.value)" placeholder="Party 2 Artwork" class="w-full rounded-md border border-indigo-200 px-2.5 py-1.5 text-xs font-medium" /></td><td class="py-2 px-2"><input type="number" step="0.1" min="0" value="${r.w}" oninput="updateCut2Row(${i},'w',this.value)" class="w-full rounded-md border border-indigo-200 px-2 py-1.5 text-xs font-bold tabular-nums" /></td><td class="py-2 px-2"><input type="number" step="0.1" min="0" value="${r.h}" oninput="updateCut2Row(${i},'h',this.value)" class="w-full rounded-md border border-indigo-200 px-2 py-1.5 text-xs font-bold tabular-nums" /></td><td class="py-2 px-2"><input type="number" step="1" min="1" value="${r.qty}" oninput="updateCut2Row(${i},'qty',this.value)" class="w-full rounded-md border border-indigo-200 px-2 py-1.5 text-xs font-bold tabular-nums" /></td><td id="row2-area-${i}" class="py-2 px-3 text-right font-bold tabular-nums">0.00</td><td id="row2-prof-${i}" class="py-2 px-3 text-right font-bold profit-sensitive tabular-nums">₹0.00</td><td class="py-2 px-2 text-center"><button type="button" onclick="removeCut2Row(${i})" class="text-slate-400 hover:text-rose-600 font-bold px-1.5 py-1">✕</button></td></tr>`).join("");
-    }
-
-    function computeDraftTotals() {
-      const m = computeInventoryAndMetrics(), grade = document.getElementById("disp-grade")?.value || "4.70";
-      const stockEntry = m.stock[grade] || { unitCost: 0 };
-      const r1 = activeChannel==="INTERNAL" ? 0 : (parseFloat(document.getElementById("disp-rate")?.value)||0);
-      const ch2 = party2Enabled ? (document.getElementById("disp2-channel")?.value||"GST") : "GST";
-      const r2 = (party2Enabled && ch2!=="INTERNAL") ? (parseFloat(document.getElementById("disp2-rate")?.value)||0) : 0;
-
-      const p1Area = draftLines.reduce((a, l) => a + (Number(l.w)||0)*(Number(l.h)||0)*(Number(l.qty)||0), 0);
-      const p1Pl = draftLines.reduce((a, l) => a + (Number(l.qty)||0), 0);
-      const p2Area = party2Enabled ? draftLines2.reduce((a, l) => a + (Number(l.w)||0)*(Number(l.h)||0)*(Number(l.qty)||0), 0) : 0;
-      const p2Pl = party2Enabled ? draftLines2.reduce((a, l) => a + (Number(l.qty)||0), 0) : 0;
-      const totalBilling = Math.round((p1Area + p2Area) * 100) / 100;
-      const plateSizeUsed = parseFloat(document.getElementById("disp-plate-size")?.value) || 0;
-
-      let effRatio = 1, wastePct = parseFloat(document.getElementById("disp-waste")?.value) || 0, autoMode = false, plateWarn = false;
-      if (plateSizeUsed > 0 && totalBilling > 0) {
-        if (plateSizeUsed >= totalBilling) {
-          effRatio = plateSizeUsed / totalBilling;
-          wastePct = Math.round(((plateSizeUsed - totalBilling) / plateSizeUsed) * 10000) / 100;
-          autoMode = true;
-        } else { plateWarn = true; effRatio = wastePct>=100?1:(1/(1-wastePct/100)); }
-      } else { effRatio = wastePct>=100?1:(1/(1-wastePct/100)); }
-
-      const unitDirectCost = (stockEntry.unitCost * effRatio) + m.solvent.netCostPerSqcm;
-      const grossArea = autoMode ? plateSizeUsed : totalBilling * effRatio;
-      const p1Tax = Math.round(p1Area * r1 * 100) / 100, p1Gst = activeChannel==="GST" ? Math.round(p1Tax*0.18*100)/100 : 0, p1Gross = activeChannel==="GST" ? Math.round(p1Tax+p1Gst) : p1Tax;
-      const p2Tax = party2Enabled ? Math.round(p2Area * r2 * 100) / 100 : 0, p2Gst = (party2Enabled && ch2==="GST") ? Math.round(p2Tax*0.18*100)/100 : 0, p2Gross = (party2Enabled && ch2==="GST") ? Math.round(p2Tax+p2Gst) : p2Tax;
-      return { grade, r1, ch2, r2, p1Area, p1Pl, p2Area, p2Pl, totalBilling, plateSizeUsed, effRatio, wastePct, autoMode, plateWarn, unitDirectCost, grossArea, p1Tax, p1Gst, p1Gross, p2Tax, p2Gst, p2Gross, totalSolvent: (totalBilling * NET_SOLVENT_ML_PER_SQCM) / 1000.0, directCost: totalBilling * unitDirectCost };
+      const tbody = document.getElementById("cut-rows-tbody");
+      if (!tbody) return;
+      tbody.innerHTML = draftLines.map((row, idx) => `
+        <tr>
+          <td class="py-2 px-3"><input type="text" value="${escapeHtml(row.jobName)}" oninput="updateCutRow(${idx}, 'jobName', this.value)" placeholder="Job / Artwork Name" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium" /></td>
+          <td class="py-2 px-2"><input type="number" step="0.1" min="0" value="${row.w}" oninput="updateCutRow(${idx}, 'w', this.value)" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" /></td>
+          <td class="py-2 px-2"><input type="number" step="0.1" min="0" value="${row.h}" oninput="updateCutRow(${idx}, 'h', this.value)" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" /></td>
+          <td class="py-2 px-2"><input type="number" step="1" min="1" value="${row.qty}" oninput="updateCutRow(${idx}, 'qty', this.value)" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" /></td>
+          <td id="row-area-${idx}" class="py-2 px-3 text-right font-bold text-slate-800 tabular-nums">0.00</td>
+          <td id="row-prof-${idx}" class="py-2 px-3 text-right font-bold profit-sensitive text-emerald-700 tabular-nums">₹0.00</td>
+          <td class="py-2 px-2 text-center"><button type="button" onclick="removeCutRow(${idx})" class="text-slate-400 hover:text-rose-600 font-bold px-1.5 py-1">✕</button></td>
+        </tr>
+      `).join("");
     }
 
-    window.recalcDispatchPreview = () => {
-      const t = computeDraftTotals();
-      const autoEl = document.getElementById("disp-billing-size-auto"), wEl = document.getElementById("disp-waste"), wb = document.getElementById("disp-waste-badge"), sumEl = document.getElementById("plate-waste-summary");
-      if (autoEl) autoEl.value = `${fmtDec2.format(t.totalBilling)} sq. cm${party2Enabled ? ` (P1: ${fmtDec1.format(t.p1Area)} + P2: ${fmtDec1.format(t.p2Area)})` : ""}`;
-      if (t.autoMode) {
-        if (wEl) { wEl.value = t.wastePct.toFixed(2); wEl.readOnly = true; wEl.classList.add("bg-blue-50","border-blue-400"); }
-        wb?.classList.remove("hidden");
-        const wasteArea = Math.round((t.plateSizeUsed - t.totalBilling) * 100) / 100;
-        if (sumEl) sumEl.innerHTML = `<span class="font-bold text-emerald-700">Auto Wastage:</span> ${fmtDec2.format(t.plateSizeUsed)} − ${fmtDec2.format(t.totalBilling)} = <strong>${fmtDec2.format(wasteArea)} CM waste (${t.wastePct.toFixed(2)}%)</strong>${party2Enabled ? " • Split pro-rata across both parties." : ""}`;
+    function calcPartyBlockTotals(lines, channel, sellRate, gstType) {
+      let plates = 0, area = 0;
+      (lines || []).forEach((l) => {
+        const w = Number(l.w) || 0, h = Number(l.h) || 0, q = Number(l.qty) || 0;
+        if (w > 0 && h > 0 && q > 0) { plates += q; area += w * h * q; }
+      });
+      const rate = channel === "INTERNAL" ? 0 : (Number(sellRate) || 0);
+      const taxable = Math.round(area * rate * 100) / 100;
+      let gstAmt = 0, gross = taxable;
+      if (channel === "GST") {
+        gstAmt = gstType === "IGST"
+          ? Math.round(taxable * 0.18 * 100) / 100
+          : (Math.round(taxable * 0.09 * 100) / 100) * 2;
+        gross = Math.round(taxable + gstAmt);
+      }
+      return { plates, area, rate, taxable, gstAmt, gross };
+    }
+
+    window.recalcDispatchPreview = function () {
+      const m = computeInventoryAndMetrics();
+      const grade = document.getElementById("disp-grade")?.value || "4.70";
+      const plateUnitCost = (m.stock[grade] || m.stock["4.70"] || Object.values(m.stock)[0] || { unitCost: 0 }).unitCost;
+      const p1Rate = activeChannel === "INTERNAL" ? 0 : (parseFloat(document.getElementById("disp-rate")?.value) || 0);
+      const p1GstType = document.getElementById("disp-gst-type")?.value || "CGST_SGST";
+      const p1 = calcPartyBlockTotals(draftLines, activeChannel, p1Rate, p1GstType);
+
+      const extraTotals = extraParties.map((p) => calcPartyBlockTotals(p.lines, p.channel, p.rate, p.gstType));
+      const totalPlates = p1.plates + extraTotals.reduce((a, x) => a + x.plates, 0);
+      const totalBilling = p1.area + extraTotals.reduce((a, x) => a + x.area, 0);
+      const hasExtras = extraParties.length > 0;
+      const totalParties = 1 + extraParties.length;
+
+      const plateUsed = parseFloat(document.getElementById("disp-plate-size")?.value) || 0;
+      const autoEl = document.getElementById("disp-billing-size-auto");
+      const wEl = document.getElementById("disp-waste");
+      const wb = document.getElementById("disp-waste-badge");
+      const sumEl = document.getElementById("plate-waste-summary");
+      const chipsEl = document.getElementById("plate-party-chips");
+
+      if (autoEl) {
+        let extraHint = "";
+        if (hasExtras && totalParties <= 3) {
+          extraHint = ` (P1: ${fmtDec1.format(p1.area)}` + extraTotals.map((x, i) => ` + P${i + 2}: ${fmtDec1.format(x.area)}`).join("") + `)`;
+        } else if (hasExtras) {
+          extraHint = ` (${totalParties} parties combined)`;
+        }
+        autoEl.value = `${fmtDec2.format(totalBilling)} sq. cm${extraHint}`;
+      }
+
+      if (chipsEl) {
+        if (hasExtras) {
+          const v1Label = escapeHtml(document.getElementById("disp-voucher")?.value || "1");
+          const chips = [
+            `<button type="button" onclick="scrollToPartyCard(1)" class="px-2 py-0.5 rounded-md bg-white hover:bg-blue-100 border border-blue-200 text-[10.5px] font-bold text-blue-900 tabular-nums transition">P1 (#${v1Label}): ${fmtDec1.format(p1.area)} CM</button>`
+          ];
+          extraParties.forEach((p, i) => {
+            const num = i + 2;
+            const vLabel = escapeHtml(p.voucherNo || String(num));
+            chips.push(`<button type="button" onclick="scrollToPartyCard(${num})" class="px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 border border-indigo-200 text-[10.5px] font-bold text-indigo-900 tabular-nums transition">P${num} (#${vLabel}): ${fmtDec1.format(extraTotals[i].area)} CM</button>`);
+          });
+          chipsEl.innerHTML = chips.join("");
+          chipsEl.classList.remove("hidden");
+        } else {
+          chipsEl.innerHTML = "";
+          chipsEl.classList.add("hidden");
+        }
+      }
+
+      let stockMult = 1;
+      let grossArea = 0;
+
+      if (plateUsed > 0 && totalBilling > 0 && plateUsed >= totalBilling) {
+        const wasteSqcm = plateUsed - totalBilling;
+        const autoPct = (wasteSqcm / plateUsed) * 100;
+        stockMult = plateUsed / totalBilling;
+        grossArea = plateUsed;
+        if (wEl) { wEl.value = autoPct.toFixed(2); wEl.readOnly = true; wEl.classList.add("bg-blue-50", "text-blue-900"); }
+        if (wb) wb.classList.remove("hidden");
+        if (sumEl) {
+          sumEl.innerHTML = `<span class="text-emerald-800 font-bold">Plate Size: ${fmtDec2.format(plateUsed)} CM − Billing Size: ${fmtDec2.format(totalBilling)} CM = Waste: ${fmtDec2.format(wasteSqcm)} CM (${autoPct.toFixed(2)}%)</span>`;
+        }
       } else {
-        if (wEl) { wEl.readOnly = false; wEl.classList.remove("bg-blue-50","border-blue-400"); }
-        wb?.classList.add("hidden");
-        if (sumEl) sumEl.innerHTML = t.plateWarn
-          ? `<span class="font-bold text-rose-700">Warning:</span> Plate Size Used (${fmtDec2.format(t.plateSizeUsed)} CM) is smaller than Billing Plate Size (${fmtDec2.format(t.totalBilling)} CM). Check measurements.`
-          : `Enter <strong>Plate Size Used</strong> above — Billing Plate Size and exact wastage % auto-calculate from the cut lines below (Party 1 + optional Party 2).`;
+        if (wEl) { wEl.readOnly = false; wEl.classList.remove("bg-blue-50", "text-blue-900"); }
+        if (wb) wb.classList.add("hidden");
+        const manualPct = parseFloat(wEl?.value) || 0;
+        const wf = manualPct >= 100 ? 1 : (1 - manualPct / 100);
+        stockMult = 1 / wf;
+        grossArea = totalBilling * stockMult;
+        if (sumEl) {
+          if (plateUsed > 0 && totalBilling > plateUsed) {
+            sumEl.innerHTML = `<span class="text-rose-700 font-bold">Plate Size Used (${fmtDec2.format(plateUsed)} CM) is smaller than Billing Plate Size (${fmtDec2.format(totalBilling)} CM) — please check sizes.</span>`;
+          } else if (plateUsed > 0) {
+            sumEl.innerHTML = `<span class="text-blue-800 font-semibold">Plate Size Used: ${fmtDec2.format(plateUsed)} CM — enter W × H × Qty cut lines below to auto-calculate Billing Plate Size &amp; Wastage %.</span>`;
+          } else {
+            sumEl.innerHTML = `Enter <strong>Plate Size Used</strong> above — Billing Plate Size and exact wastage % auto-calculate from Party 1 (and optional Party 2, 3, 4, 5, 6, 7, 8, 9, 10) cut lines below on the same Job Card.`;
+          }
+        }
       }
 
-      draftLines.forEach((row, i) => {
-        const a1 = (Number(row.w)||0)*(Number(row.h)||0), q = Number(row.qty)||0, prof1 = (a1*t.r1)-(a1*t.unitDirectCost);
-        const ac = document.getElementById("row-area-"+i), pc = document.getElementById("row-prof-"+i);
-        if (ac) ac.textContent = fmtDec2.format(a1*q);
-        if (pc) { pc.textContent = fmtINR(prof1); pc.className = "py-2 px-3 text-right font-bold profit-sensitive tabular-nums " + (prof1>=0?"text-emerald-700":"text-rose-600"); }
-      });
-      if (party2Enabled) draftLines2.forEach((row, i) => {
-        const a1 = (Number(row.w)||0)*(Number(row.h)||0), q = Number(row.qty)||0, prof1 = (a1*t.r2)-(a1*t.unitDirectCost);
-        const ac = document.getElementById("row2-area-"+i), pc = document.getElementById("row2-prof-"+i);
-        if (ac) ac.textContent = fmtDec2.format(a1*q);
-        if (pc) { pc.textContent = fmtINR(prof1); pc.className = "py-2 px-3 text-right font-bold profit-sensitive tabular-nums " + (prof1>=0?"text-emerald-700":"text-rose-600"); }
+      const unitDirectCost = (plateUnitCost * stockMult) + m.solvent.netCostPerSqcm;
+
+      draftLines.forEach((row, idx) => {
+        const area1 = (Number(row.w) || 0) * (Number(row.h) || 0);
+        const qty = Number(row.qty) || 0;
+        const rowArea = area1 * qty;
+        const profit1 = (area1 * p1.rate) - (area1 * unitDirectCost);
+        const areaCell = document.getElementById("row-area-" + idx);
+        const profCell = document.getElementById("row-prof-" + idx);
+        if (areaCell) areaCell.textContent = fmtDec2.format(rowArea);
+        if (profCell) {
+          profCell.textContent = fmtINR(profit1);
+          profCell.className = "py-2 px-3 text-right font-bold profit-sensitive tabular-nums " + (profit1 >= 0 ? "text-emerald-700" : "text-rose-600");
+        }
       });
 
-      const chB = document.getElementById("prev-channel-badge");
-      if (party2Enabled) { chB.textContent = "2-PARTY SHARED"; chB.className = "px-2 py-0.5 rounded bg-indigo-500/30 text-indigo-200 text-[10px] font-bold"; }
-      else if (activeChannel==="GST") { chB.textContent = "GST BILLED"; chB.className = "px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-bold"; }
-      else if (activeChannel==="CASH") { chB.textContent = "CASH / MEMO"; chB.className = "px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold"; }
-      else { chB.textContent = "INTERNAL PRESS"; chB.className = "px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold"; }
+      extraParties.forEach((p, pIdx) => {
+        const ep = extraTotals[pIdx];
+        (p.lines || []).forEach((row, lIdx) => {
+          const area1 = (Number(row.w) || 0) * (Number(row.h) || 0);
+          const qty = Number(row.qty) || 0;
+          const rowArea = area1 * qty;
+          const profit1 = (area1 * ep.rate) - (area1 * unitDirectCost);
+          const aCell = document.getElementById(`ep-${pIdx}-area-${lIdx}`);
+          const pCell = document.getElementById(`ep-${pIdx}-prof-${lIdx}`);
+          if (aCell) aCell.textContent = fmtDec2.format(rowArea);
+          if (pCell) {
+            pCell.textContent = fmtINR(profit1);
+            pCell.className = "py-2 px-3 text-right font-bold profit-sensitive tabular-nums " + (profit1 >= 0 ? "text-emerald-700" : "text-rose-600");
+          }
+        });
+        const subEl = document.getElementById(`ep-${pIdx}-subtotal`);
+        if (subEl) subEl.textContent = `${fmtDec2.format(ep.area)} CM • ${p.channel === "INTERNAL" ? "Internal" : fmtINR(ep.gross)}`;
+      });
 
-      const psDiv = document.getElementById("prev-party-split");
-      if (psDiv) {
-        if (party2Enabled) {
-          psDiv.classList.remove("hidden");
-          psDiv.innerHTML = `<div class="flex justify-between"><span>P1 (#${escapeHtml(document.getElementById("disp-voucher").value||"1")}):</span><strong>${fmtINR(t.p1Gross)}</strong></div><div class="flex justify-between"><span>P2 (#${escapeHtml(document.getElementById("disp2-voucher").value||"2")}):</span><strong>${fmtINR(t.p2Gross)}</strong></div>`;
-        } else psDiv.classList.add("hidden");
+      const solventLtr = (totalBilling * NET_SOLVENT_ML_PER_SQCM) / 1000.0;
+      const taxable = Math.round((p1.taxable + extraTotals.reduce((a, x) => a + x.taxable, 0)) * 100) / 100;
+      const gstAmt = Math.round((p1.gstAmt + extraTotals.reduce((a, x) => a + x.gstAmt, 0)) * 100) / 100;
+      const grossTotal = Math.round((p1.gross + extraTotals.reduce((a, x) => a + x.gross, 0)) * 100) / 100;
+      const directCost = totalBilling * unitDirectCost;
+      const netProfit = taxable - directCost;
+      const marginPct = taxable > 0 ? (netProfit / taxable) * 100 : 0;
+
+      const chBadge = document.getElementById("prev-channel-badge");
+      if (hasExtras) {
+        chBadge.textContent = `SHARED PLATE (${totalParties} PARTIES)`;
+        chBadge.className = "px-2 py-0.5 rounded bg-indigo-500/30 text-indigo-200 text-[10px] font-bold";
+      } else if (activeChannel === "GST") {
+        chBadge.textContent = "GST BILLED";
+        chBadge.className = "px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-bold";
+      } else if (activeChannel === "CASH") {
+        chBadge.textContent = "CASH / MEMO";
+        chBadge.className = "px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold";
+      } else {
+        chBadge.textContent = "INTERNAL PRESS";
+        chBadge.className = "px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold";
       }
 
-      const totPl = t.p1Pl + t.p2Pl, totTax = t.p1Tax + t.p2Tax, totGst = t.p1Gst + t.p2Gst, totGross = t.p1Gross + t.p2Gross, netProf = totTax - t.directCost;
-      document.getElementById("prev-plate-count").textContent = totPl + (totPl===1?" plate":" plates");
-      document.getElementById("prev-net-area").textContent = fmtDec2.format(t.totalBilling) + " sq. cm";
-      document.getElementById("prev-gross-area").textContent = fmtDec2.format(t.grossArea) + " sq. cm";
-      document.getElementById("prev-solvent-ltr").textContent = fmtDec2.format(t.totalSolvent) + " Ltr";
-      document.getElementById("prev-taxable").textContent = fmtINR(totTax);
-      document.getElementById("prev-gst-amt").textContent = fmtINR(totGst);
-      document.getElementById("prev-gross-total").textContent = fmtINR(totGross);
-      document.getElementById("prev-direct-cost").textContent = fmtINR(t.directCost);
-      document.getElementById("prev-net-profit").textContent = fmtINR(netProf);
-      document.getElementById("prev-margin-pct").textContent = totTax>0 ? fmtDec1.format((netProf/totTax)*100) + "% direct margin" : "Internal Press Cost Tracked";
+      document.getElementById("prev-plate-count").textContent = totalPlates + (totalPlates === 1 ? " plate" : " plates");
+      document.getElementById("prev-net-area").textContent = fmtDec2.format(totalBilling) + " sq. cm";
+      document.getElementById("prev-gross-area").textContent = fmtDec2.format(grossArea) + " sq. cm";
+      document.getElementById("prev-solvent-ltr").textContent = fmtDec2.format(solventLtr) + " Ltr";
+      document.getElementById("prev-taxable").textContent = fmtINR(taxable);
+      document.getElementById("prev-gst-amt").textContent = fmtINR(gstAmt);
+      document.getElementById("prev-gross-total").textContent = fmtINR(grossTotal);
+      document.getElementById("prev-direct-cost").textContent = fmtINR(directCost);
+      document.getElementById("prev-net-profit").textContent = fmtINR(netProfit);
+      document.getElementById("prev-margin-pct").textContent = (!hasExtras && activeChannel === "INTERNAL")
+        ? "Internal Press Cost Tracked"
+        : fmtDec1.format(marginPct) + "% direct margin";
+
+      const bdEl = document.getElementById("prev-shared-breakdown");
+      if (bdEl) {
+        if (hasExtras) {
+          const p1Name = (document.getElementById("disp-party")?.value || "Party 1").trim();
+          const p1Vch = (document.getElementById("disp-voucher")?.value || "1").trim();
+          const rows = [
+            `<div class="text-[10px] font-bold uppercase tracking-wider text-indigo-300 pb-0.5">Parties on Same Job Card</div>`,
+            `<div class="flex justify-between gap-2 text-slate-300"><span class="truncate">1. ${escapeHtml(p1Name)} (#${escapeHtml(p1Vch)}) • ${fmtDec1.format(p1.area)} CM</span><strong class="text-white tabular-nums shrink-0">${activeChannel === "INTERNAL" ? "₹0.00" : fmtINR(p1.gross)}</strong></div>`
+          ];
+          extraParties.forEach((p, i) => {
+            const ep = extraTotals[i];
+            rows.push(`<div class="flex justify-between gap-2 text-slate-300"><span class="truncate">${i + 2}. ${escapeHtml((p.party || ("Party " + (i + 2))).trim())} (#${escapeHtml(p.voucherNo || String(i + 2))}) • ${fmtDec1.format(ep.area)} CM</span><strong class="text-white tabular-nums shrink-0">${p.channel === "INTERNAL" ? "₹0.00" : fmtINR(ep.gross)}</strong></div>`);
+          });
+          bdEl.innerHTML = rows.join("");
+          bdEl.classList.remove("hidden");
+        } else {
+          bdEl.innerHTML = "";
+          bdEl.classList.add("hidden");
+        }
+      }
     };
 
-    window.submitJobCard = async (openModal = true) => {
-      if (!requirePerm("createJobCard","create Job Cards")) return;
-      if (!document.getElementById("dispatch-form").reportValidity()) return;
-      const lines1 = draftLines.filter((l) => (Number(l.w)||0)>0 && (Number(l.h)||0)>0 && (Number(l.qty)||0)>0);
-      if (lines1.length === 0) return showToast("Enter valid Width, Height & Qty for Party 1.", true);
+    window.submitJobCard = async function (openModalAfterSave = true) {
+      if (!requirePerm("createJobCard", "create Job Cards")) return;
+      const form = document.getElementById("dispatch-form");
+      if (!form.reportValidity()) return;
 
-      let lines2 = [], p2Party = "", p2Vch = "";
-      if (party2Enabled) {
-        p2Party = (document.getElementById("disp2-party").value||"").trim();
-        p2Vch = (document.getElementById("disp2-voucher").value||"").trim();
-        lines2 = draftLines2.filter((l) => (Number(l.w)||0)>0 && (Number(l.h)||0)>0 && (Number(l.qty)||0)>0);
-        if (!p2Party || !p2Vch) return showToast("Enter Party 2 Name & Invoice / Vch #.", true);
-        if (lines2.length === 0) return showToast("Enter valid cut lines for Party 2 (or remove 2nd Party).", true);
+      const p1ValidLines = draftLines.filter((l) => (Number(l.w) || 0) > 0 && (Number(l.h) || 0) > 0 && (Number(l.qty) || 0) > 0);
+      if (p1ValidLines.length === 0) { showToast("Enter valid Width, Height, and Qty for at least 1 plate in Party 1.", true); return; }
+
+      const extraValidList = [];
+      for (let i = 0; i < extraParties.length; i++) {
+        const p = extraParties[i];
+        const num = i + 2;
+        if (!String(p.party || "").trim()) { showToast(`Enter Party ${num} Customer Name.`, true); scrollToPartyCard(num); return; }
+        if (!String(p.voucherNo || "").trim()) { showToast(`Enter Party ${num} Invoice / Vch #.`, true); scrollToPartyCard(num); return; }
+        const vLines = (p.lines || []).filter((l) => (Number(l.w) || 0) > 0 && (Number(l.h) || 0) > 0 && (Number(l.qty) || 0) > 0);
+        if (vLines.length === 0) { showToast(`Enter valid W × H × Qty cut lines for Party ${num}.`, true); scrollToPartyCard(num); return; }
+        extraValidList.push({ p, vLines, num });
       }
 
-      const t = computeDraftTotals(), ts = Date.now(), date = document.getElementById("disp-date").value;
-      const dueDate = document.getElementById("disp-due-date").value || (activeChannel==="CASH"?date:addDaysISO(date,30));
-      const v1 = document.getElementById("disp-voucher").value.trim(), p1 = document.getElementById("disp-party").value.trim();
-      const operator = document.getElementById("disp-operator").value.trim() || (sessionUser?.name||"Operator");
-      const remarks = document.getElementById("disp-remarks").value.trim();
-      const paid1 = activeChannel!=="INTERNAL" && document.getElementById("disp-paid-now").checked;
-      const sharedGroupId = party2Enabled ? ("grp-" + ts) : "";
+      const date = document.getElementById("disp-date").value;
+      const p1DueDate = document.getElementById("disp-due-date").value || (activeChannel === "CASH" ? date : addDaysISO(date, 30));
+      const p1Voucher = (document.getElementById("disp-voucher").value || "").trim();
+      const p1Party = (document.getElementById("disp-party").value || "").trim();
+      const grade = document.getElementById("disp-grade").value;
+      const p1Rate = activeChannel === "INTERNAL" ? 0 : (parseFloat(document.getElementById("disp-rate").value) || 0);
+      const p1GstType = document.getElementById("disp-gst-type").value;
+      const operator = (document.getElementById("disp-operator").value || (sessionUser?.name || "Operator")).trim();
+      const remarks = (document.getElementById("disp-remarks").value || "").trim();
+      const p1PaidNow = activeChannel !== "INTERNAL" && document.getElementById("disp-paid-now").checked;
 
-      const disp1 = {
-        id: `disp-${ts}-p1-${Math.random().toString(36).slice(2,5)}`, date, dueDate, voucherNo:v1, channel:activeChannel, gstType:document.getElementById("disp-gst-type").value,
-        party:p1, grade:t.grade, sellRate:t.r1, wastePct:t.wastePct, plateSizeUsed:t.autoMode?t.plateSizeUsed:0, sharedBillingSqcm:t.autoMode?t.totalBilling:0,
-        sharedGroupId, sharedPartyIndex:0, operator, remarks, amountPaid:paid1?t.p1Gross:0,
-        payments: paid1 && t.p1Gross>0 ? [{ id:"pay-"+ts, date, amount:t.p1Gross, mode:activeChannel==="CASH"?"Cash":"Bank Transfer", ref:"", notes:"Paid at invoicing" }] : [],
-        lines: lines1.map((l)=>({ jobName:(l.jobName||"Artwork Job").trim(), w:Number(l.w), h:Number(l.h), qty:Number(l.qty) })), createdAt: ts
+      const p1Area = p1ValidLines.reduce((s, l) => s + Number(l.w) * Number(l.h) * Number(l.qty), 0);
+      const totalBilling = p1Area + extraValidList.reduce((sum, x) => sum + x.vLines.reduce((s, l) => s + Number(l.w) * Number(l.h) * Number(l.qty), 0), 0);
+      const plateUsed = parseFloat(document.getElementById("disp-plate-size")?.value) || 0;
+
+      if (plateUsed > 0 && plateUsed < totalBilling) {
+        showToast(`Plate Size Used (${fmtDec2.format(plateUsed)} CM) cannot be smaller than Total Billing Size (${fmtDec2.format(totalBilling)} CM).`, true);
+        return;
+      }
+
+      const wastePct = plateUsed > 0 && totalBilling > 0
+        ? Math.round(((plateUsed - totalBilling) / plateUsed) * 10000) / 100
+        : (parseFloat(document.getElementById("disp-waste").value) || 0);
+
+      const baseTs = Date.now();
+      const totalParties = 1 + extraValidList.length;
+      const sharedGroupId = totalParties > 1 ? `grp-${baseTs}-${Math.random().toString(36).slice(2, 5)}` : "";
+      const roundedBill = Math.round(totalBilling * 100) / 100;
+
+      const buildCardObj = (idxNum, vch, ch, gstType, partyName, rate, dueDt, paidNow, linesArr) => {
+        const calc = calcPartyBlockTotals(linesArr, ch, rate, gstType);
+        const payments = paidNow && calc.gross > 0
+          ? [{ id: `pay-${baseTs}-${idxNum}`, date, amount: calc.gross, mode: ch === "CASH" ? "Cash" : "Bank Transfer", ref: "", notes: "Paid at invoicing" }]
+          : [];
+        return {
+          id: `disp-${baseTs}-${idxNum}-${Math.random().toString(36).slice(2, 5)}`,
+          date, dueDate: dueDt, voucherNo: vch, channel: ch, gstType, party: partyName,
+          grade, sellRate: calc.rate, wastePct,
+          plateSizeUsed: plateUsed > 0 ? plateUsed : 0,
+          totalBillingSize: roundedBill,
+          sharedBillingSqcm: roundedBill,
+          sharedGroupId,
+          sharedPartyCount: totalParties,
+          sharedPartyIndex: idxNum,
+          operator, remarks,
+          amountPaid: paidNow ? calc.gross : 0,
+          payments,
+          lines: linesArr.map((l) => ({ jobName: (l.jobName || "Artwork Job").trim(), w: Number(l.w), h: Number(l.h), qty: Number(l.qty) })),
+          createdAt: baseTs + (totalParties - idxNum)
+        };
       };
 
-      const toSave = [disp1]; state.dispatches.unshift(disp1);
-      if (party2Enabled) {
-        const paid2 = t.ch2!=="INTERNAL" && document.getElementById("disp2-paid-now").checked;
-        const disp2 = {
-          id: `disp-${ts}-p2-${Math.random().toString(36).slice(2,5)}`, date, dueDate:t.ch2==="CASH"?date:dueDate, voucherNo:p2Vch, channel:t.ch2, gstType:document.getElementById("disp2-gst-type").value,
-          party:p2Party, grade:t.grade, sellRate:t.r2, wastePct:t.wastePct, plateSizeUsed:t.autoMode?t.plateSizeUsed:0, sharedBillingSqcm:t.autoMode?t.totalBilling:0,
-          sharedGroupId, sharedPartyIndex:1, operator, remarks, amountPaid:paid2?t.p2Gross:0,
-          payments: paid2 && t.p2Gross>0 ? [{ id:"pay2-"+ts, date, amount:t.p2Gross, mode:t.ch2==="CASH"?"Cash":"Bank Transfer", ref:"", notes:"Paid at invoicing" }] : [],
-          lines: lines2.map((l)=>({ jobName:(l.jobName||"Artwork Job").trim(), w:Number(l.w), h:Number(l.h), qty:Number(l.qty) })), createdAt: ts + 1
-        };
-        toSave.push(disp2); state.dispatches.unshift(disp2);
-      }
+      const createdCards = [
+        buildCardObj(1, p1Voucher, activeChannel, p1GstType, p1Party, p1Rate, p1DueDate, p1PaidNow, p1ValidLines)
+      ];
+      extraValidList.forEach(({ p, vLines, num }) => {
+        const dueDt = p.channel === "CASH" ? date : addDaysISO(date, 30);
+        createdCards.push(buildCardObj(num, String(p.voucherNo).trim(), p.channel, p.gstType || "CGST_SGST", String(p.party).trim(), p.rate, dueDt, p.channel !== "INTERNAL" && Boolean(p.paidNow), vLines));
+      });
 
-      const aud = appendAudit(party2Enabled
-        ? `Saved 2-Party Shared Job Card #${v1} (${p1}: ${fmtINR(t.p1Gross)}) & #${p2Vch} (${p2Party}: ${fmtINR(t.p2Gross)}) [${t.grade} mm${t.autoMode?` • Plate ${t.plateSizeUsed}/Bill ${t.totalBilling} = ${t.wastePct}% waste`:""}].`
-        : `Saved Job Card #${v1} (${activeChannel}) for ${p1} [${t.grade} mm${t.autoMode?` • Plate ${t.plateSizeUsed}/Bill ${t.totalBilling} = ${t.wastePct}% waste`:""}].`);
+      for (let i = createdCards.length - 1; i >= 0; i--) state.dispatches.unshift(createdCards[i]);
+
+      const audMsg = totalParties > 1
+        ? `Saved Shared Plate Job Card (${totalParties} parties: ${createdCards.map((c) => `#${c.voucherNo} ${c.party}`).join(", ")}) [${grade} mm${plateUsed > 0 ? ` • Plate ${fmtDec1.format(plateUsed)} / Billed ${fmtDec1.format(totalBilling)} CM • ${wastePct.toFixed(2)}% waste` : ""}].`
+        : `Saved Job Card #${p1Voucher} (${activeChannel}) for ${p1Party} [${grade} mm${plateUsed > 0 ? ` • Plate ${fmtDec1.format(plateUsed)} / Billed ${fmtDec1.format(totalBilling)} CM • ${wastePct.toFixed(2)}% waste` : ""}]${p1PaidNow ? " • Paid" : ""}.`;
+      const aud = appendAudit(audMsg);
 
       renderAll();
-      const nextNum = parseInt(party2Enabled ? p2Vch : v1, 10);
-      if (!isNaN(nextNum)) document.getElementById("disp-voucher").value = String(nextNum + 1);
-      document.getElementById("disp-remarks").value = ""; document.getElementById("disp2-party").value = ""; document.getElementById("disp2-voucher").value = "";
-      draftLines = [{ jobName:"", w:0, h:0, qty:1 }]; draftLines2 = [{ jobName:"", w:0, h:0, qty:1 }];
-      clearPlateBillingSize(); toggleParty2Section(false); renderCutRows(); recalcDispatchPreview();
-      showToast(party2Enabled ? `Shared Job Card #${v1} & #${p2Vch} saved!` : `Job Card #${v1} saved!`);
-      if (openModal) openJobCardById(disp1.id);
-      for (const dObj of toSave) await syncDispatchToCloud(dObj, dObj === disp1 ? aud : null);
+
+      let highestVch = 0;
+      createdCards.forEach((c) => { const n = parseInt(c.voucherNo, 10); if (!isNaN(n)) highestVch = Math.max(highestVch, n); });
+      if (highestVch > 0) document.getElementById("disp-voucher").value = String(highestVch + 1);
+      document.getElementById("disp-remarks").value = "";
+      const psEl = document.getElementById("disp-plate-size");
+      if (psEl) psEl.value = "";
+      draftLines = [{ jobName: "", w: 0, h: 0, qty: 1 }];
+      extraParties = [];
+      renderExtraParties();
+      renderCutRows();
+      recalcDispatchPreview();
+
+      showToast(totalParties > 1 ? `Saved ${totalParties}-Party Shared Job Card & updated stock!` : `Job Card #${p1Voucher} saved & stock updated!`);
+      if (openModalAfterSave) openJobCardById(createdCards[0].id);
+
+      // Uses your existing Firebase helper (works with both dynamic fbSdk and module imports)
+      await Promise.all(createdCards.map((c, idx) => syncDispatchToCloud(c, idx === 0 ? aud : null)));
     };
 
-    function resolveSharedJobCards(card) {
-      if (Array.isArray(card._draftPartners) && card._draftPartners.length > 0) return card._draftPartners;
-      if (card.sharedGroupId) {
-        const grp = (state.dispatches || []).filter((d) => d.sharedGroupId === card.sharedGroupId).sort((a,b) => (Number(a.sharedPartyIndex)||0)-(Number(b.sharedPartyIndex)||0));
-        if (grp.length > 0) return grp;
-      }
-      return [card];
+    // Job Card Modal & Print (Supports Single & 2–10 Party Shared Plates on Same Job Card)
+    function formatTallyNarrationText(cardOrList) {
+      const cards = Array.isArray(cardOrList) ? cardOrList : [cardOrList];
+      return cards.map((card, idx) => {
+        const lines = [];
+        if (cards.length > 1) lines.push(`--- Party ${idx + 1}: ${card.party || ""} (Inv #${card.voucherNo || ""}) ---`);
+        let lastJob = "";
+        (card.lines || []).forEach((l) => {
+          const jName = (l.jobName || "").trim();
+          if (jName && jName !== lastJob) { lines.push(jName); lastJob = jName; }
+          lines.push(`${l.w}*${l.h}*${l.qty}`);
+        });
+        return lines.join("\n");
+      }).join("\n\n");
     }
-    function calcCardMoney(c) {
-      const rate = c.channel==="INTERNAL" ? 0 : (Number(c.sellRate)||0);
-      let plates = 0, sqcm = 0; (c.lines||[]).forEach((l) => { plates += Number(l.qty)||0; sqcm += (Number(l.w)||0)*(Number(l.h)||0)*(Number(l.qty)||0); });
-      const taxable = Math.round(sqcm * rate * 100) / 100;
-      let cgst=0, sgst=0, igst=0, ro=0, gross=taxable;
-      if (c.channel==="GST") {
-        if (c.gstType==="IGST") { igst=Math.round(taxable*0.18*100)/100; gross=Math.round(taxable+igst); ro=Math.round((gross-(taxable+igst))*100)/100; }
-        else { cgst=Math.round(taxable*0.09*100)/100; sgst=Math.round(taxable*0.09*100)/100; gross=Math.round(taxable+cgst+sgst); ro=Math.round((gross-(taxable+cgst+sgst))*100)/100; }
-      }
-      return { rate, plates, sqcm, taxable, cgst, sgst, igst, ro, gross };
-    }
-    function formatTallyNarrationText(card) {
-      const partners = resolveSharedJobCards(card), blocks = [];
-      partners.forEach((p) => {
-        const lines = partners.length>1 ? [`--- ${p.party} (Inv #${p.voucherNo}) ---`] : [];
-        let last = ""; (p.lines||[]).forEach((l) => { const jn = (l.jobName||"").trim(); if (jn && jn!==last) { lines.push(jn); last=jn; } lines.push(`${l.w}*${l.h}*${l.qty}`); });
-        blocks.push(lines.join("\n"));
+
+    function computeCardPrintAmounts(card) {
+      const sellRate = card.channel === "INTERNAL" ? 0 : (Number(card.sellRate) || 0);
+      let totalPlates = 0, totalSqcm = 0;
+      (card.lines || []).forEach((l) => {
+        const w = Number(l.w) || 0, h = Number(l.h) || 0, qty = Number(l.qty) || 0;
+        totalPlates += qty; totalSqcm += w * h * qty;
       });
-      return blocks.join("\n\n");
+      const taxable = Math.round(totalSqcm * sellRate * 100) / 100;
+      let cgst = 0, sgst = 0, igst = 0, roundOff = 0, gross = taxable;
+      if (card.channel === "GST") {
+        if (card.gstType === "IGST") {
+          igst = Math.round(taxable * 0.18 * 100) / 100;
+          gross = Math.round(taxable + igst);
+          roundOff = Math.round((gross - (taxable + igst)) * 100) / 100;
+        } else {
+          cgst = Math.round(taxable * 0.09 * 100) / 100;
+          sgst = Math.round(taxable * 0.09 * 100) / 100;
+          gross = Math.round(taxable + cgst + sgst);
+          roundOff = Math.round((gross - (taxable + cgst + sgst)) * 100) / 100;
+        }
+      }
+      return { sellRate, totalPlates, totalSqcm, taxable, cgst, sgst, igst, roundOff, gross };
     }
-    function buildJobCardHTML(card) {
-      const partners = resolveSharedJobCards(card), isShared = partners.length > 1, gMeta = getGradeMeta(card.grade);
-      let combinedPlates = 0, combinedSqcm = 0, combinedTax = 0, combinedGross = 0;
-      const partySections = partners.map((p, pIdx) => {
-        const cm = calcCardMoney(p); combinedPlates += cm.plates; combinedSqcm += cm.sqcm; combinedTax += cm.taxable; combinedGross += cm.gross;
-        const rowsHtml = (p.lines||[]).map((l, i) => { const a=(Number(l.w)||0)*(Number(l.h)||0)*(Number(l.qty)||0); return `<tr class="border-b border-slate-200"><td class="py-2 px-3 text-slate-600">${i+1}</td><td class="py-2 px-3 font-semibold text-slate-900">${escapeHtml(l.jobName||"Artwork Job")}</td><td class="py-2 px-3 font-mono font-bold text-slate-800">${l.w} × ${l.h} × ${l.qty}</td><td class="py-2 px-3 text-center font-bold">${l.qty}</td><td class="py-2 px-3 text-right font-bold tabular-nums">${fmtDec2.format(a)}</td><td class="py-2 px-3 text-right tabular-nums">${p.channel==="INTERNAL"?"—":fmtINR(a*cm.rate)}</td></tr>`; }).join("");
-        const taxH = p.channel!=="GST" ? "" : (p.gstType==="IGST"
-          ? `<div class="flex justify-between py-0.5"><span>IGST @ 18%:</span><span class="font-bold tabular-nums">${fmtINR(cm.igst)}</span></div><div class="flex justify-between py-0.5"><span>Round Off:</span><span class="tabular-nums">${cm.ro>=0?"+":""}${fmtDec2.format(cm.ro)}</span></div>`
-          : `<div class="flex justify-between py-0.5"><span>CGST @ 9%:</span><span class="font-bold tabular-nums">${fmtINR(cm.cgst)}</span></div><div class="flex justify-between py-0.5"><span>SGST @ 9%:</span><span class="font-bold tabular-nums">${fmtINR(cm.sgst)}</span></div><div class="flex justify-between py-0.5"><span>Round Off:</span><span class="tabular-nums">${cm.ro>=0?"+":""}${fmtDec2.format(cm.ro)}</span></div>`);
+
+    function buildJobCardHTML(cardOrList) {
+      const cards = (Array.isArray(cardOrList) ? cardOrList : [cardOrList]).filter(Boolean);
+      const primary = cards[0];
+      const gMeta = safePlateMeta(primary.grade);
+      const isShared = cards.length > 1;
+      const plateUsed = Number(primary.plateSizeUsed) || 0;
+
+      if (!isShared) {
+        const c = computeCardPrintAmounts(primary);
+        const rowsHtml = (primary.lines || []).map((l, idx) => {
+          const w = Number(l.w) || 0, h = Number(l.h) || 0, qty = Number(l.qty) || 0, area = w * h * qty;
+          return `<tr class="border-b border-slate-200"><td class="py-2 px-3 text-slate-600">${idx + 1}</td><td class="py-2 px-3 font-semibold text-slate-900">${escapeHtml(l.jobName || "Artwork Job")}</td><td class="py-2 px-3 font-mono font-bold text-slate-800">${w} × ${h} × ${qty}</td><td class="py-2 px-3 text-center font-bold">${qty}</td><td class="py-2 px-3 text-right font-bold tabular-nums">${fmtDec2.format(area)}</td><td class="py-2 px-3 text-right tabular-nums">${primary.channel === "INTERNAL" ? "—" : fmtINR(area * c.sellRate)}</td></tr>`;
+        }).join("");
+        let taxLinesHtml = "";
+        if (primary.channel === "GST") {
+          taxLinesHtml = primary.gstType === "IGST"
+            ? `<div class="flex justify-between py-1"><span>Output IGST @ 18%:</span><span class="font-bold tabular-nums">${fmtINR(c.igst)}</span></div><div class="flex justify-between py-1"><span>Round Off:</span><span class="tabular-nums">${c.roundOff >= 0 ? "+" : ""}${fmtDec2.format(c.roundOff)}</span></div>`
+            : `<div class="flex justify-between py-1"><span>Output CGST @ 9%:</span><span class="font-bold tabular-nums">${fmtINR(c.cgst)}</span></div><div class="flex justify-between py-1"><span>Output SGST @ 9%:</span><span class="font-bold tabular-nums">${fmtINR(c.sgst)}</span></div><div class="flex justify-between py-1"><span>Round Off:</span><span class="tabular-nums">${c.roundOff >= 0 ? "+" : ""}${fmtDec2.format(c.roundOff)}</span></div>`;
+        }
         return `
-          <div class="space-y-2 ${pIdx>0?"pt-3 border-t-2 border-dashed border-slate-300":""}">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
-              <div><div class="text-[10px] font-bold uppercase text-slate-500">${isShared?`Party ${pIdx+1} / Customer Name`:"Party / Customer Name"}</div><div class="text-sm font-extrabold text-slate-900">${escapeHtml(p.party)}</div><div class="text-[11px] font-semibold text-slate-600">Invoice / Vch #: <strong>${escapeHtml(p.voucherNo)}</strong> • ${p.channel==="GST"?"GST Billed":(p.channel==="CASH"?"Cash / Memo":"Internal Press")}</div></div>
-              <div class="sm:text-right"><div class="text-[10px] font-bold uppercase text-slate-500">Plate Thickness &amp; Rate</div><div class="text-sm font-extrabold text-slate-900">${escapeHtml(card.grade)} Thickness (${escapeHtml(gMeta.code)})</div><div class="text-[11px] text-slate-600">Billing Rate: <strong>${p.channel==="INTERNAL"?"Internal Transfer":fmtINR(cm.rate)+" / CM"}</strong></div></div>
+          <div class="border-2 border-slate-900 rounded-xl p-5 sm:p-6 bg-white text-slate-900 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b-2 border-slate-900 pb-4">
+              <div>
+                <div class="text-lg font-extrabold tracking-tight uppercase">AVIGHNA DIGIFLEX</div>
+                <div class="text-xs font-semibold text-slate-600">Plot No. 92, Survey No. 2, Daman Ganga Industrial Park-II, Karvad, Vapi - 396195</div>
+                <div class="text-[11px] font-bold text-slate-700 mt-0.5">FLEXO PLATE PRODUCTION &amp; INVOICING JOB CARD</div>
+              </div>
+              <div class="sm:text-right space-y-0.5 text-xs">
+                <div class="inline-block px-2.5 py-0.5 rounded bg-slate-900 text-white font-extrabold uppercase text-[11px]">${primary.channel === "GST" ? "GST INVOICE JOB CARD" : (primary.channel === "CASH" ? "CASH / MEMO SLIP" : "INTERNAL PRESS JOB CARD")}</div>
+                <div class="font-extrabold text-sm pt-1">Job Card / Vch #: ${escapeHtml(primary.voucherNo)}</div>
+                <div>Date: <strong>${escapeHtml(primary.date)}</strong>${primary.dueDate && primary.channel !== "INTERNAL" ? ` • Due: <strong>${escapeHtml(primary.dueDate)}</strong>` : ""}</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+              <div><div class="text-[10px] font-bold uppercase text-slate-500">Party / Customer Name</div><div class="text-sm font-extrabold text-slate-900">${escapeHtml(primary.party)}</div></div>
+              <div class="sm:text-right"><div class="text-[10px] font-bold uppercase text-slate-500">Tally Item / Plate Thickness</div><div class="text-sm font-extrabold text-slate-900">${escapeHtml(primary.grade)} Thickness (${escapeHtml(gMeta.code)})</div><div class="text-[11px] text-slate-600">Billing Rate: <strong>${primary.channel === "INTERNAL" ? "Internal Transfer" : fmtINR(c.sellRate) + " / CM"}</strong></div></div>
             </div>
             <table class="w-full text-left border-collapse text-xs border border-slate-300">
-              <thead><tr class="bg-slate-900 text-white text-[10.5px] uppercase"><th class="py-1.5 px-3 w-10">#</th><th class="py-1.5 px-3">Job / Artwork Description</th><th class="py-1.5 px-3">Dimensions (W*H*Qty)</th><th class="py-1.5 px-3 text-center">Plates</th><th class="py-1.5 px-3 text-right">Area (CM)</th><th class="py-1.5 px-3 text-right">Amount (₹)</th></tr></thead>
+              <thead><tr class="bg-slate-900 text-white text-[11px] uppercase"><th class="py-2 px-3 w-10">#</th><th class="py-2 px-3">Job / Artwork Description</th><th class="py-2 px-3">Dimensions (W*H*Qty)</th><th class="py-2 px-3 text-center">Plates</th><th class="py-2 px-3 text-right">Area (CM)</th><th class="py-2 px-3 text-right">Amount (₹)</th></tr></thead>
               <tbody>${rowsHtml}</tbody>
-              <tfoot><tr class="bg-slate-100 font-extrabold border-t border-slate-900"><td colspan="3" class="py-2 px-3 text-right uppercase text-[10.5px]">${isShared?`Party ${pIdx+1} Subtotal`:"Total Quantity & Taxable Value"}</td><td class="py-2 px-3 text-center">${cm.plates}</td><td class="py-2 px-3 text-right tabular-nums">${fmtDec2.format(cm.sqcm)} CM</td><td class="py-2 px-3 text-right tabular-nums">${p.channel==="INTERNAL"?"₹0.00":fmtINR(cm.taxable)}</td></tr></tfoot>
+              <tfoot><tr class="bg-slate-100 font-extrabold border-t-2 border-slate-900"><td colspan="3" class="py-2.5 px-3 text-right uppercase">Total Quantity &amp; Taxable Value</td><td class="py-2.5 px-3 text-center">${c.totalPlates}</td><td class="py-2.5 px-3 text-right tabular-nums">${fmtDec2.format(c.totalSqcm)} CM</td><td class="py-2.5 px-3 text-right tabular-nums">${primary.channel === "INTERNAL" ? "₹0.00" : fmtINR(c.taxable)}</td></tr></tfoot>
             </table>
-            <div class="flex justify-end"><div class="w-full sm:w-72 border border-slate-300 rounded-lg p-2.5 bg-slate-50 text-xs space-y-0.5"><div class="flex justify-between"><span>Taxable Amount:</span><span class="font-bold tabular-nums">${p.channel==="INTERNAL"?"₹0.00":fmtINR(cm.taxable)}</span></div>${taxH}<div class="flex justify-between pt-1 border-t border-slate-900 font-extrabold text-sm"><span>${isShared?`Party ${pIdx+1} Total`:"Grand Total"}:</span><span class="tabular-nums">${p.channel==="INTERNAL"?"₹0.00":fmtINR(cm.gross)}</span></div></div></div>
-          </div>`;
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-1 text-xs">
+              <div class="sm:col-span-7 space-y-2">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] font-bold uppercase text-slate-500 mb-1">Tally Item Description / Narration Block</div><pre class="font-mono text-[11px] text-slate-800 whitespace-pre-wrap leading-snug">${escapeHtml(formatTallyNarrationText(primary))}</pre></div>
+                ${primary.remarks ? `<div class="text-xs text-slate-700"><strong>Notes:</strong> ${escapeHtml(primary.remarks)}</div>` : ""}
+              </div>
+              <div class="sm:col-span-5 border border-slate-300 rounded-xl p-3.5 bg-slate-50 space-y-1">
+                <div class="flex justify-between py-1"><span>Taxable Amount:</span><span class="font-bold tabular-nums">${primary.channel === "INTERNAL" ? "₹0.00" : fmtINR(c.taxable)}</span></div>
+                ${taxLinesHtml}
+                <div class="flex justify-between py-1.5 border-t-2 border-slate-900 text-sm font-extrabold"><span>Grand Total:</span><span class="tabular-nums">${primary.channel === "INTERNAL" ? "₹0.00" : fmtINR(c.gross)}</span></div>
+              </div>
+            </div>
+            <div class="pt-6 flex items-end justify-between text-[11px] text-slate-600 border-t border-slate-200">
+              <div>Prepared By: <strong>${escapeHtml(primary.operator || "Plate Room")}</strong></div>
+              <div>Checked By (Billing Desk): ______________________</div>
+              <div>For <strong>AVIGHNA DIGIFLEX</strong></div>
+            </div>
+          </div>
+        `;
+      }
+
+      const computedList = cards.map((card) => ({ card, calc: computeCardPrintAmounts(card) }));
+      const combinedPlates = computedList.reduce((a, x) => a + x.calc.totalPlates, 0);
+      const combinedSqcm = computedList.reduce((a, x) => a + x.calc.totalSqcm, 0);
+      const combinedTaxable = computedList.reduce((a, x) => a + x.calc.taxable, 0);
+      const combinedGross = computedList.reduce((a, x) => a + x.calc.gross, 0);
+      const voucherListStr = cards.map((c) => "#" + c.voucherNo).join(" + ");
+
+      const summaryRowsHtml = computedList.map(({ card, calc }, idx) => `
+        <tr class="border-b border-slate-200">
+          <td class="py-2 px-3 font-bold text-slate-700">Party ${idx + 1}</td>
+          <td class="py-2 px-3 font-extrabold text-slate-900">${escapeHtml(card.party)}</td>
+          <td class="py-2 px-3 font-mono font-bold text-slate-800">#${escapeHtml(card.voucherNo)}</td>
+          <td class="py-2 px-3 text-center"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(card.channel)}</span></td>
+          <td class="py-2 px-3 text-right tabular-nums font-semibold">${fmtDec2.format(calc.totalSqcm)} CM</td>
+          <td class="py-2 px-3 text-right tabular-nums font-semibold">${card.channel === "INTERNAL" ? "—" : fmtINR(calc.taxable)}</td>
+          <td class="py-2 px-3 text-right tabular-nums font-extrabold text-slate-900">${card.channel === "INTERNAL" ? "₹0.00" : fmtINR(calc.gross)}</td>
+        </tr>
+      `).join("");
+
+      const partyDetailSections = computedList.map(({ card, calc }, idx) => {
+        const linesHtml = (card.lines || []).map((l, lIdx) => {
+          const w = Number(l.w) || 0, h = Number(l.h) || 0, qty = Number(l.qty) || 0, area = w * h * qty;
+          return `<tr class="border-b border-slate-200"><td class="py-1.5 px-3 text-slate-500">${lIdx + 1}</td><td class="py-1.5 px-3 font-semibold text-slate-900">${escapeHtml(l.jobName || "Artwork Job")}</td><td class="py-1.5 px-3 font-mono font-bold text-slate-800">${w} × ${h} × ${qty}</td><td class="py-1.5 px-3 text-center font-bold">${qty}</td><td class="py-1.5 px-3 text-right font-bold tabular-nums">${fmtDec2.format(area)}</td><td class="py-1.5 px-3 text-right tabular-nums">${card.channel === "INTERNAL" ? "—" : fmtINR(area * calc.sellRate)}</td></tr>`;
+        }).join("");
+        const gstText = card.channel === "GST"
+          ? (card.gstType === "IGST" ? `IGST 18%: ${fmtINR(calc.igst)}` : `CGST 9%: ${fmtINR(calc.cgst)} + SGST 9%: ${fmtINR(calc.sgst)}`)
+          : (card.channel === "CASH" ? "Cash / Memo (0% GST)" : "Internal Press");
+
+        return `
+          <div class="border border-slate-300 rounded-xl overflow-hidden">
+            <div class="bg-slate-100 px-3.5 py-2 border-b border-slate-300 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div><span class="font-extrabold text-slate-900">Party ${idx + 1}: ${escapeHtml(card.party)}</span> <span class="font-mono font-bold text-blue-800 ml-1">Inv #${escapeHtml(card.voucherNo)}</span></div>
+              <div class="text-[11px] font-semibold text-slate-700">Rate: <strong>${card.channel === "INTERNAL" ? "Internal" : fmtINR(calc.sellRate) + "/CM"}</strong> • ${gstText} • Billing Amt: <strong class="text-slate-900">${card.channel === "INTERNAL" ? "₹0.00" : fmtINR(calc.gross)}</strong></div>
+            </div>
+            <table class="w-full text-left border-collapse text-xs">
+              <thead><tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500"><th class="py-1.5 px-3 w-8">#</th><th class="py-1.5 px-3">Job / Artwork</th><th class="py-1.5 px-3">W*H*Qty</th><th class="py-1.5 px-3 text-center">Plates</th><th class="py-1.5 px-3 text-right">Area (CM)</th><th class="py-1.5 px-3 text-right">Taxable (₹)</th></tr></thead>
+              <tbody>${linesHtml}</tbody>
+            </table>
+          </div>
+        `;
       }).join("");
 
-      const plateUsedVal = Number(card.plateSizeUsed) || 0;
-      const sharedSummaryHtml = isShared ? `
-        <div class="border-2 border-indigo-900 rounded-xl overflow-hidden text-xs">
-          <div class="bg-indigo-900 text-white px-3 py-1.5 font-bold uppercase text-[10.5px]">Combined Shared-Plate Billing Summary (All Parties on Same Job Card)</div>
-          <table class="w-full text-left border-collapse">
-            <thead><tr class="bg-indigo-50 text-[10px] uppercase text-indigo-900 border-b border-indigo-200"><th class="py-1.5 px-3">Party Name</th><th class="py-1.5 px-3">Invoice / Vch #</th><th class="py-1.5 px-3 text-right">Billing Size (CM)</th><th class="py-1.5 px-3 text-right">Taxable (₹)</th><th class="py-1.5 px-3 text-right">Billing Amount (₹)</th></tr></thead>
-            <tbody class="divide-y divide-indigo-100">${partners.map((p)=>{const cm=calcCardMoney(p); return `<tr><td class="py-1.5 px-3 font-bold">${escapeHtml(p.party)}</td><td class="py-1.5 px-3 font-mono font-bold">#${escapeHtml(p.voucherNo)}</td><td class="py-1.5 px-3 text-right tabular-nums">${fmtDec2.format(cm.sqcm)}</td><td class="py-1.5 px-3 text-right tabular-nums">${fmtINR(cm.taxable)}</td><td class="py-1.5 px-3 text-right font-extrabold tabular-nums">${fmtINR(cm.gross)}</td></tr>`;}).join("")}</tbody>
-            <tfoot><tr class="bg-indigo-100 font-extrabold border-t border-indigo-900"><td colspan="2" class="py-2 px-3 text-right uppercase">Combined Total (${combinedPlates} Plates)</td><td class="py-2 px-3 text-right tabular-nums">${fmtDec2.format(combinedSqcm)} CM</td><td class="py-2 px-3 text-right tabular-nums">${fmtINR(combinedTax)}</td><td class="py-2 px-3 text-right tabular-nums">${fmtINR(combinedGross)}</td></tr></tfoot>
-          </table>
-        </div>` : "";
+      return `
+        <div class="border-2 border-slate-900 rounded-xl p-5 sm:p-6 bg-white text-slate-900 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b-2 border-slate-900 pb-4">
+            <div>
+              <div class="text-lg font-extrabold tracking-tight uppercase">AVIGHNA DIGIFLEX</div>
+              <div class="text-xs font-semibold text-slate-600">Plot No. 92, Survey No. 2, Daman Ganga Industrial Park-II, Karvad, Vapi - 396195</div>
+              <div class="text-[11px] font-bold text-slate-700 mt-0.5">SHARED PLATE FLEXO JOB CARD (${cards.length} PARTIES)</div>
+            </div>
+            <div class="sm:text-right space-y-0.5 text-xs">
+              <div class="inline-block px-2.5 py-0.5 rounded bg-slate-900 text-white font-extrabold uppercase text-[11px]">SHARED PLATE JOB CARD</div>
+              <div class="font-extrabold text-sm pt-1">Vch / Inv #: ${escapeHtml(voucherListStr)}</div>
+              <div>Date: <strong>${escapeHtml(primary.date)}</strong> • Thickness: <strong>${escapeHtml(primary.grade)} mm (${escapeHtml(gMeta.code)})</strong></div>
+            </div>
+          </div>
 
-      const sizeStrip = plateUsedVal > 0 ? `<div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-lg bg-slate-100 border border-slate-300 text-xs"><span><strong>Plate Size Used:</strong> ${fmtDec2.format(plateUsedVal)} sq. cm</span><span><strong>Billing Plate Size (Auto):</strong> ${fmtDec2.format(combinedSqcm)} sq. cm</span></div>` : "";
+          ${plateUsed > 0 ? `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-blue-50/70 p-3 rounded-xl border border-blue-200 text-xs">
+              <div><span class="text-[10px] font-bold uppercase text-slate-500 block">Plate Size Used</span><strong class="text-sm text-slate-900 tabular-nums">${fmtDec2.format(plateUsed)} sq. cm</strong></div>
+              <div><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Billing Plate Size (${cards.length} Parties)</span><strong class="text-sm text-blue-900 tabular-nums">${fmtDec2.format(combinedSqcm)} sq. cm</strong></div>
+              <div class="sm:text-right"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Plates Cut</span><strong class="text-sm text-slate-900 tabular-nums">${combinedPlates} plates</strong></div>
+            </div>
+          ` : ""}
 
-      return `<div class="border-2 border-slate-900 rounded-xl p-5 sm:p-6 bg-white text-slate-900 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b-2 border-slate-900 pb-4">
-          <div><div class="text-lg font-extrabold tracking-tight uppercase">AVIGHNA DIGIFLEX</div><div class="text-xs font-semibold text-slate-600">Plot No. 92, Survey No. 2, Daman Ganga Industrial Park-II, Karvad, Vapi - 396195</div><div class="text-[11px] font-bold text-slate-700 mt-0.5">FLEXO PLATE PRODUCTION &amp; INVOICING JOB CARD</div></div>
-          <div class="sm:text-right space-y-0.5 text-xs"><div class="inline-block px-2.5 py-0.5 rounded bg-slate-900 text-white font-extrabold uppercase text-[11px]">${isShared?"SHARED PLATE JOB CARD":(card.channel==="GST"?"GST INVOICE JOB CARD":(card.channel==="CASH"?"CASH / MEMO SLIP":"INTERNAL PRESS JOB CARD"))}</div><div class="font-extrabold text-sm pt-1">Vch #: ${partners.map((p)=>escapeHtml(p.voucherNo)).join(" / ")}</div><div>Date: <strong>${escapeHtml(card.date)}</strong></div></div>
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Parties &amp; Billing Summary (Same Plate)</div>
+            <table class="w-full text-left border-collapse text-xs border border-slate-300">
+              <thead><tr class="bg-slate-900 text-white text-[10.5px] uppercase"><th class="py-2 px-3">Party #</th><th class="py-2 px-3">Party / Customer Name</th><th class="py-2 px-3">Invoice No</th><th class="py-2 px-3 text-center">Channel</th><th class="py-2 px-3 text-right">Billing Size</th><th class="py-2 px-3 text-right">Taxable (₹)</th><th class="py-2 px-3 text-right">Billing Amount (₹)</th></tr></thead>
+              <tbody>${summaryRowsHtml}</tbody>
+              <tfoot><tr class="bg-slate-100 font-extrabold border-t-2 border-slate-900"><td colspan="4" class="py-2 px-3 text-right uppercase">Combined Shared Plate Totals (${cards.length} Parties • ${combinedPlates} Plates)</td><td class="py-2 px-3 text-right tabular-nums">${fmtDec2.format(combinedSqcm)} CM</td><td class="py-2 px-3 text-right tabular-nums">${fmtINR(combinedTaxable)}</td><td class="py-2 px-3 text-right tabular-nums">${fmtINR(combinedGross)}</td></tr></tfoot>
+            </table>
+          </div>
+
+          <div class="space-y-3">${partyDetailSections}</div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+            <div class="text-[10px] font-bold uppercase text-slate-500">Tally Narration Block (All Parties)</div>
+            <pre class="font-mono text-[11px] text-slate-800 whitespace-pre-wrap leading-snug">${escapeHtml(formatTallyNarrationText(cards))}</pre>
+            ${primary.remarks ? `<div class="pt-1 text-slate-700"><strong>Notes:</strong> ${escapeHtml(primary.remarks)}</div>` : ""}
+          </div>
+
+          <div class="pt-5 flex items-end justify-between text-[11px] text-slate-600 border-t border-slate-200">
+            <div>Prepared By: <strong>${escapeHtml(primary.operator || "Plate Room")}</strong></div>
+            <div>Checked By (Billing Desk): ______________________</div>
+            <div>For <strong>AVIGHNA DIGIFLEX</strong></div>
+          </div>
         </div>
-        ${sizeStrip}
-        ${partySections}
-        ${sharedSummaryHtml}
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"><div class="text-[10px] font-bold uppercase text-slate-500 mb-1">Tally Item Description / Narration</div><pre class="font-mono text-[11px] text-slate-800 whitespace-pre-wrap leading-snug">${escapeHtml(formatTallyNarrationText(card))}</pre></div>
-        ${card.remarks?`<div class="text-xs text-slate-700"><strong>Notes:</strong> ${escapeHtml(card.remarks)}</div>`:""}
-        <div class="pt-5 flex items-end justify-between text-[11px] text-slate-600 border-t border-slate-200"><div>Prepared By: <strong>${escapeHtml(card.operator||"Plate Room")}</strong></div><div>Checked By (Billing Desk): ______________________</div><div>For <strong>AVIGHNA DIGIFLEX</strong></div></div>
-      </div>`;
+      `;
     }
 
-    window.openJobCardById = (id) => {
-      const card = state.dispatches.find((d) => d.id === id); if (!card) return showToast("Job Card not found.", true);
-      activeModalJobCard = card; const partners = resolveSharedJobCards(card);
-      document.getElementById("modal-job-card-title").textContent = partners.length>1 ? `Shared Job Card #${partners.map((p)=>p.voucherNo).join(" & #")}` : `Job Card #${card.voucherNo} — ${card.party}`;
-      const html = buildJobCardHTML(card); document.getElementById("job-card-modal-body").innerHTML = html; document.getElementById("job-card-print-sheet").innerHTML = html;
+    window.openJobCardById = function (id) {
+      const card = state.dispatches.find((d) => d.id === id);
+      if (!card) { showToast("Job Card not found.", true); return; }
+      const linked = card.sharedGroupId
+        ? state.dispatches.filter((d) => d.sharedGroupId === card.sharedGroupId).sort((a, b) => (Number(a.sharedPartyIndex) || 1) - (Number(b.sharedPartyIndex) || 1))
+        : [card];
+      activeModalJobCard = linked.length > 1 ? linked : card;
+      document.getElementById("modal-job-card-title").textContent = linked.length > 1
+        ? `Shared Job Card (${linked.length} Parties: ${linked.map((x) => "#" + x.voucherNo).join(" + ")})`
+        : `Job Card #${card.voucherNo} — ${card.party}`;
+      const html = buildJobCardHTML(linked);
+      document.getElementById("job-card-modal-body").innerHTML = html;
+      document.getElementById("job-card-print-sheet").innerHTML = html;
       document.getElementById("job-card-modal").classList.remove("hidden");
     };
-    window.openDraftJobCardModal = () => {
-      const t = computeDraftTotals(), dt = document.getElementById("disp-date").value || todayISO();
-      const d1 = { id:"draft1", date:dt, dueDate:document.getElementById("disp-due-date").value||dt, voucherNo:(document.getElementById("disp-voucher").value||"DRAFT").trim(), channel:activeChannel, gstType:document.getElementById("disp-gst-type").value, party:(document.getElementById("disp-party").value||"PARTY 1").trim(), grade:t.grade, sellRate:t.r1, plateSizeUsed:t.autoMode?t.plateSizeUsed:0, operator:(document.getElementById("disp-operator").value||"Operator").trim(), remarks:(document.getElementById("disp-remarks").value||"").trim(), lines:draftLines };
-      const ps = [d1];
-      if (party2Enabled) ps.push({ id:"draft2", date:dt, voucherNo:(document.getElementById("disp2-voucher").value||"DRAFT-2").trim(), channel:t.ch2, gstType:document.getElementById("disp2-gst-type").value, party:(document.getElementById("disp2-party").value||"PARTY 2").trim(), grade:t.grade, sellRate:t.r2, plateSizeUsed:t.autoMode?t.plateSizeUsed:0, operator:d1.operator, remarks:d1.remarks, lines:draftLines2 });
-      d1._draftPartners = ps; activeModalJobCard = d1;
-      document.getElementById("modal-job-card-title").textContent = party2Enabled ? `Preview Shared Job Card #${d1.voucherNo} & #${ps[1].voucherNo}` : `Preview Job Card #${d1.voucherNo}`;
-      const html = buildJobCardHTML(d1); document.getElementById("job-card-modal-body").innerHTML = html; document.getElementById("job-card-print-sheet").innerHTML = html;
+
+    window.openDraftJobCardModal = function () {
+      const dt = document.getElementById("disp-date").value || todayISO();
+      const grade = document.getElementById("disp-grade").value;
+      const plateUsed = parseFloat(document.getElementById("disp-plate-size")?.value) || 0;
+      const operator = (document.getElementById("disp-operator").value || "Operator").trim();
+      const remarks = (document.getElementById("disp-remarks").value || "").trim();
+
+      const draftCards = [{
+        id: "draft-1", date: dt, dueDate: document.getElementById("disp-due-date").value || dt,
+        voucherNo: (document.getElementById("disp-voucher").value || "DRAFT").trim(),
+        channel: activeChannel, gstType: document.getElementById("disp-gst-type").value,
+        party: (document.getElementById("disp-party").value || "PARTY 1").trim(),
+        grade, sellRate: activeChannel === "INTERNAL" ? 0 : (parseFloat(document.getElementById("disp-rate").value) || 0),
+        plateSizeUsed: plateUsed, operator, remarks, lines: draftLines
+      }];
+
+      extraParties.forEach((p, idx) => {
+        draftCards.push({
+          id: "draft-" + (idx + 2), date: dt, dueDate: p.channel === "CASH" ? dt : addDaysISO(dt, 30),
+          voucherNo: (p.voucherNo || String(idx + 2)).trim(),
+          channel: p.channel, gstType: p.gstType || "CGST_SGST",
+          party: (p.party || ("PARTY " + (idx + 2))).trim(),
+          grade, sellRate: p.channel === "INTERNAL" ? 0 : (Number(p.rate) || 0),
+          plateSizeUsed: plateUsed, operator, remarks, lines: p.lines
+        });
+      });
+
+      activeModalJobCard = draftCards.length > 1 ? draftCards : draftCards[0];
+      document.getElementById("modal-job-card-title").textContent = draftCards.length > 1
+        ? `Preview Shared Job Card (${draftCards.length} Parties)`
+        : `Preview Job Card #${draftCards[0].voucherNo}`;
+      const html = buildJobCardHTML(draftCards);
+      document.getElementById("job-card-modal-body").innerHTML = html;
+      document.getElementById("job-card-print-sheet").innerHTML = html;
       document.getElementById("job-card-modal").classList.remove("hidden");
     };
-    window.closeJobCardModal = () => document.getElementById("job-card-modal").classList.add("hidden");
-    window.copyTallyNarration = () => copyTextSafe(formatTallyNarrationText({ _draftPartners: party2Enabled ? [{ party:document.getElementById("disp-party").value||"Party 1", voucherNo:document.getElementById("disp-voucher").value||"1", lines:draftLines },{ party:document.getElementById("disp2-party").value||"Party 2", voucherNo:document.getElementById("disp2-voucher").value||"2", lines:draftLines2 }] : [{ lines:draftLines }] }), "Copied W*H*Qty lines for Tally!");
-    window.copyJobCardNarration = () => { if (activeModalJobCard) copyTextSafe(formatTallyNarrationText(activeModalJobCard), "Copied Job Card narration!"); };
-    window.printJobCardFromModal = () => { document.body.classList.remove("printing-per-plate","printing-bank-statement"); document.body.classList.add("printing-job-card"); window.print(); setTimeout(()=>document.body.classList.remove("printing-job-card"),500); };
-    window.openStandaloneJobCardWindow = () => { if (!activeModalJobCard) return; const w = window.open("","_blank","width=900,height=750"); if (!w) return showToast("Popup blocked — use Print Job Card.", true); w.document.write(`<!DOCTYPE html><html><head><title>Job Card</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="p-6 bg-white">${buildJobCardHTML(activeModalJobCard)}<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>`); w.document.close(); };
+
+    window.closeJobCardModal = function () { document.getElementById("job-card-modal").classList.add("hidden"); };
+    window.copyTallyNarration = function () {
+      const all = [{ party: document.getElementById("disp-party")?.value || "Party 1", voucherNo: document.getElementById("disp-voucher")?.value || "1", lines: draftLines }, ...extraParties];
+      copyTextSafe(formatTallyNarrationText(all.length > 1 ? all : all[0]), "Copied W*H*Qty lines for Tally!");
+    };
+    window.copyJobCardNarration = function () { if (activeModalJobCard) copyTextSafe(formatTallyNarrationText(activeModalJobCard), "Copied Job Card narration for Tally!"); };
+
+    window.printJobCardFromModal = function () {
+      document.body.classList.remove("printing-per-plate", "printing-bank-statement");
+      document.body.classList.add("printing-job-card");
+      window.print();
+      setTimeout(() => document.body.classList.remove("printing-job-card"), 500);
+    };
+
+    window.openStandaloneJobCardWindow = function () {
+      if (!activeModalJobCard) return;
+      const cards = Array.isArray(activeModalJobCard) ? activeModalJobCard : [activeModalJobCard];
+      const titleNos = cards.map((c) => "#" + c.voucherNo).join(" + ");
+      const html = buildJobCardHTML(cards);
+      const win = window.open("", "_blank", "width=950,height=780");
+      if (!win) { showToast("Popup blocked — use Print Job Card button instead.", true); return; }
+      win.document.write(`<!DOCTYPE html><html><head><title>Job Card ${escapeHtml(titleNos)}</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="p-6 bg-white">${html}<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>`);
+      win.document.close();
+    };
     window.deleteDispatch = async (id) => { if (!requirePerm("deleteRecords","delete Job Cards")) return; const idx = state.dispatches.findIndex((d)=>d.id===id); if (idx===-1) return; const rem = state.dispatches[idx]; state.dispatches.splice(idx,1); const aud = appendAudit(`Deleted Job Card #${rem.voucherNo} (${rem.party}).`); renderAll(); showToast(`Deleted Job Card #${rem.voucherNo}.`); await deleteDispatchFromCloud(id, aud); };
 
     // CUSTOMERS, VENDORS, PROFIT LEDGER & INWARD
