@@ -150,7 +150,7 @@
         </div>
         <div>
           <div class="text-sm sm:text-base font-extrabold text-white tracking-tight">Avighna Books</div>
-          <div class="text-[11px] text-slate-400">Prahaar Packaging LLP &bull; Flexo Plate &amp; Solvent ERP</div>
+          <div class="text-[11px] text-slate-400">Avighna Books &bull; Flexo Plate &amp; Solvent ERP</div>
         </div>
       </div>
       <button type="button" onclick="toggleSyncModal()" class="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs text-slate-100 font-semibold flex items-center gap-2 transition">
@@ -392,7 +392,7 @@
         </nav>
 
         <div class="sidebar-footer-box p-3 border-t border-slate-200 bg-white/60 text-[11px] text-slate-500">
-          <div class="sidebar-footer-text font-bold text-slate-800 truncate">Prahaar Packaging LLP</div>
+          <div class="sidebar-footer-text font-bold text-slate-800 truncate">Avighna Books</div>
           <div class="flex items-center justify-between mt-0.5 gap-1">
             <span id="sidebar-cycle-label" class="sidebar-footer-text">December 2026</span>
             <span id="sidebar-fb-mini" class="text-[10px] font-semibold text-amber-600">Offline</span>
@@ -413,7 +413,7 @@
                     <h1 class="text-lg sm:text-xl font-bold text-slate-900">Hello, Avighna Digiflex</h1>
                     <span id="home-cycle-badge" class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">December 2026</span>
                   </div>
-                  <p class="text-xs text-slate-500">Prahaar Packaging LLP &bull; Flexo Plate, Recycled Solvent &amp; Accounting Live Overview</p>
+                  <p class="text-xs text-slate-500">Avighna Books &bull; Flexo Plate, Recycled Solvent &amp; Accounting Live Overview</p>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -625,7 +625,7 @@
               <div id="bank-stmt-print-banner" class="hidden p-5 border-b-2 border-slate-900 bg-white">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <div class="text-base font-extrabold uppercase tracking-wide text-slate-900">AVIGHNA DIGIFLEX | PRAHAAR PACKAGING LLP</div>
+                    <div class="text-base font-extrabold uppercase tracking-wide text-slate-900">AVIGHNA DIGIFLEX</div>
                     <div class="text-[11px] text-slate-600">Daman Ganga Industrial Park-II, Karvad, Vapi - 396195</div>
                     <div class="text-xs font-bold uppercase text-slate-800 mt-1">Bank &amp; Cash Account Statement</div>
                   </div>
@@ -1028,7 +1028,7 @@
             <div id="view-per-plate" class="profit-sensitive bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
               <div id="per-plate-print-banner" class="hidden p-4 border-b border-slate-300 bg-white">
                 <div class="flex items-center justify-between">
-                  <div><div class="text-sm font-extrabold uppercase tracking-wide text-slate-900">AVIGHNA DIGIFLEX | PRAHAAR PACKAGING LLP</div><div class="text-xs font-bold text-slate-700">Individual Plate Profit Breakdown Report</div></div>
+                  <div><div class="text-sm font-extrabold uppercase tracking-wide text-slate-900">AVIGHNA DIGIFLEX </div><div class="text-xs font-bold text-slate-700">Individual Plate Profit Breakdown Report</div></div>
                   <div id="per-plate-print-meta" class="text-right text-[11px] text-slate-600 font-semibold"></div>
                 </div>
               </div>
@@ -3565,7 +3565,7 @@
         const addSheet = (name, tab, title, docs) => {
           const ws = wb.addWorksheet(name, { properties:{ tabColor:{ argb:tab } }, views:[{ state:"frozen", ySplit:4 }] });
           [6,15,13,14,34,13,16,16,16,12].forEach((w,i)=>{ ws.getColumn(i+1).width=w; });
-          ws.mergeCells("A1:J1"); const h1=ws.getCell("A1"); h1.value="AVIGHNA DIGIFLEX | PRAHAAR PACKAGING LLP"; h1.font={name:"Calibri",size:14,bold:true,color:{argb:"FFFFFFFF"}}; h1.fill=xlFill("FF0F172A"); h1.alignment={vertical:"middle",indent:1}; ws.getRow(1).height=26;
+          ws.mergeCells("A1:J1"); const h1=ws.getCell("A1"); h1.value="AVIGHNA DIGIFLEX"; h1.font={name:"Calibri",size:14,bold:true,color:{argb:"FFFFFFFF"}}; h1.fill=xlFill("FF0F172A"); h1.alignment={vertical:"middle",indent:1}; ws.getRow(1).height=26;
           ws.mergeCells("A2:J2"); const h2=ws.getCell("A2"); h2.value=`${title} — Cycle: ${state.cycleLabel} (${fmtDMY(todayISO())})`; h2.font={name:"Calibri",size:10.5,bold:true,color:{argb:"FFFFFFFF"}}; h2.fill=xlFill(tab); h2.alignment={vertical:"middle",indent:1}; ws.getRow(2).height=20;
           const hr=ws.getRow(4); ["Sr","Source","Inv Date","Inv No","Party Name","Due Date","Original (₹)","Paid/Rec (₹)","Due Payment (₹)","Status"].forEach((t,i)=>{ const c=hr.getCell(i+1); c.value=t; c.font={name:"Calibri",size:9.5,bold:true,color:{argb:"FFFFFFFF"}}; c.fill=xlFill("FF1E293B"); c.alignment={vertical:"middle",horizontal:"center"}; c.border=xlB; }); hr.height=24;
           docs.forEach((d,i)=>{ const r=ws.getRow(5+i); [i+1,d.source,isoToXl(d.invoiceDate),d.invoiceNo,d.party,isoToXl(d.dueDate),d.originalAmt,d.paidAmt,d.balanceDue,d.status].forEach((v,ci)=>{ const c=r.getCell(ci+1); c.value=v; c.border=xlB; c.fill=xlFill(d.highlight?"FFFEF08A":(i%2===0?"FFFFFFFF":"FFF8FAFC")); if (ci===2||ci===5) c.numFmt="dd-mm-yyyy"; if (ci>=6&&ci<=8) { c.numFmt='[$₹-4009]#,##0.00'; c.alignment={horizontal:"right"}; } }); });
